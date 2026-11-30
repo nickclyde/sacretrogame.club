@@ -27,6 +27,8 @@ export type Finisher = Finish & { month: string; userId: string; name: string; v
 
 /** Linked accounts are checked again after this long. */
 const RECHECK_MIN = 30;
+/** An account whose check failed is checked again after this long instead, ahead of the others. */
+const RETRY_MIN = 5;
 /** How many accounts one page load checks, so a load never fans out into many RA calls. */
 const CHECKS_PER_SYNC = 10;
 /** Finishes found later than this after the fact, like old awards found on linking, get no Discord post. */
@@ -226,6 +228,7 @@ export async function syncRa(onlyUserId?: string): Promise<string[]> {
     } catch (e) {
       if (onlyUserId) throw e;
       console.error("RetroAchievements check failed", e);
+      await sql`update users set ra_synced_at = now() - make_interval(mins => ${RECHECK_MIN - RETRY_MIN}) where id = ${user.id}`;
       continue;
     }
     if (playing && progress) await recordProgress(playing.key, user.id, progress.gameId, progress.progress);

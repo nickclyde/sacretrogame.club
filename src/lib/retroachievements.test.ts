@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { parseAwards, parseProgress, parseRaGameIds, raGameIdFromUrl } from "./retroachievements";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { parseAwards, parseProgress, parseRaGameIds, RA_PACING, RaError, raGameIdFromUrl, userAwards } from "./retroachievements";
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("parseAwards", () => {
   it("keeps beaten and mastery awards with their mode and time", () => {
@@ -100,5 +106,51 @@ describe("game ids", () => {
     expect(parseRaGameIds("355, https://retroachievements.org/game/319 355")).toEqual([355, 319]);
     expect(parseRaGameIds("  ")).toEqual([]);
     expect(parseRaGameIds("355, zelda")).toBeNull();
+  });
+});
+
+describe("calls to RetroAchievements", () => {
+  const awards = { VisibleUserAwards: [{ AwardedAt: "2026-09-28T00:00:00+00:00", AwardType: "Game Beaten", AwardData: 355, AwardDataExtra: 1 }] };
+  const busy = () => new Response("Too Many Requests", { status: 429 });
+
+  it("start a gap apart, even when asked for all at once", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("RA_API_KEY", "test-key");
+    const fetch = vi.fn(async () => Response.json(awards));
+    vi.stubGlobal("fetch", fetch);
+
+    const all = Promise.all(["A", "B", "C"].map(userAwards));
+    await vi.advanceTimersByTimeAsync(RA_PACING.gapMs - 1);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(RA_PACING.gapMs);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(RA_PACING.gapMs);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(await all).toHaveLength(3);
+  });
+
+  it("wait and try again when RetroAchievements says it's busy", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("RA_API_KEY", "test-key");
+    const fetch = vi.fn(async () => Response.json(awards));
+    fetch.mockImplementationOnce(async () => busy());
+    vi.stubGlobal("fetch", fetch);
+
+    const retried = userAwards("A");
+    await vi.runAllTimersAsync();
+    expect(await retried).toHaveLength(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("give up with a message for the member when it stays busy", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("RA_API_KEY", "test-key");
+    const fetch = vi.fn(async () => busy());
+    vi.stubGlobal("fetch", fetch);
+
+    const failed = userAwards("A").catch((e: unknown) => e);
+    await vi.runAllTimersAsync();
+    expect(await failed).toBeInstanceOf(RaError);
+    expect(fetch).toHaveBeenCalledTimes(1 + RA_PACING.retryMs.length);
   });
 });

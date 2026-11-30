@@ -105,17 +105,43 @@ export function raBadgeUrl(badge: string) {
   return `https://media.retroachievements.org/Badge/${encodeURIComponent(badge)}.png`;
 }
 
+/**
+ * RA answers 429 (with no Retry-After) past about 4 calls a second: a burst of 8 or so gets
+ * through, then one call per 250 ms. So calls start at least gapMs apart, however many are asked
+ * for at once, and a 429 waits and tries again. Tests turn the waits off.
+ */
+export const RA_PACING = { gapMs: 400, retryMs: [1000, 2500] };
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let nextCallAt = 0;
+
+/** Waits for this call's turn. Turns are handed out before the first await, so parallel calls line up in order. */
+async function turn() {
+  const now = performance.now();
+  const at = Math.max(now, nextCallAt);
+  nextCallAt = at + RA_PACING.gapMs;
+  if (at > now) await sleep(at - now);
+}
+
 async function call(endpoint: string, params: Record<string, string>): Promise<unknown> {
   const key = process.env.RA_API_KEY;
   if (!key) throw new RaError("RetroAchievements isn't set up on this site.");
   // The key is in the URL, so never log it.
   const url = `${API}/${endpoint}.php?${new URLSearchParams({ ...params, y: key })}`;
-  const res = await fetch(url, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(8000) }).catch(() => null);
-  if (!res) throw new RaError("RetroAchievements didn't answer. Try again in a bit.");
-  if (res.status === 404) return null;
-  if (res.status === 429) throw new RaError("RetroAchievements is busy. Try again in a few minutes.");
-  if (!res.ok) throw new RaError(`RetroAchievements returned an error (${res.status}). Try again later.`);
-  return res.json();
+  for (let attempt = 0; ; attempt++) {
+    await turn();
+    const res = await fetch(url, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(8000) }).catch(() => null);
+    if (!res) throw new RaError("RetroAchievements didn't answer. Try again in a bit.");
+    if (res.status === 404) return null;
+    if (res.status === 429) {
+      if (attempt >= RA_PACING.retryMs.length) throw new RaError("RetroAchievements is busy. Try again in a few minutes.");
+      await sleep(RA_PACING.retryMs[attempt]);
+      continue;
+    }
+    if (!res.ok) throw new RaError(`RetroAchievements returned an error (${res.status}). Try again later.`);
+    return res.json();
+  }
 }
 
 /** Looks up a username. Returns null if there is no such user. */

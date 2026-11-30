@@ -15,7 +15,7 @@ import {
   type Finisher,
 } from "./finishers";
 import { setRaGameIds } from "./gotm-db";
-import type { RaAward } from "./retroachievements";
+import { RA_PACING, type RaAward } from "./retroachievements";
 
 // October 2026's game is A Link to the Past (RA set 355), picked at the September 9 meetup.
 const OCT = "2026-10";
@@ -29,12 +29,17 @@ async function user(name: string) {
 
 const award = (gameId: number, kind: RaAward["kind"], at: string, hardcore = false): RaAward => ({ gameId, kind, hardcore, at: new Date(at) });
 
+const pacing = { ...RA_PACING };
+
 beforeEach(() => {
   resetDevDb();
+  Object.assign(RA_PACING, { gapMs: 0, retryMs: [] });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-01T12:00:00Z"));
 });
 afterEach(() => {
+  Object.assign(RA_PACING, pacing);
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -174,6 +179,36 @@ describe("syncRa", () => {
 
     await unlinkRa(bo);
     expect((await listProgress(OCT)).map((p) => p.name)).toEqual(["Ana"]);
+  });
+
+  it("checks an account again soon after a failed check, ahead of the others", async () => {
+    vi.stubEnv("RA_API_KEY", "test-key");
+    const [ana, bo] = await Promise.all(["Ana", "Bo"].map(user));
+    await sql`update users set ra_ulid = 'ANA', ra_username = 'ana' where id = ${ana}`;
+    await sql`update users set ra_ulid = 'BO', ra_username = 'bo' where id = ${bo}`;
+    let busy = true;
+    const fetch = vi.fn<(url: string) => Promise<Response>>(async (url) => {
+      if (busy && url.includes("u=BO")) return new Response("Too Many Requests", { status: 429 });
+      return Response.json(
+        url.includes("API_GetUserAwards")
+          ? { VisibleUserAwards: [] }
+          : { Achievements: { 1: { Title: "Bottle", BadgeName: "103", DateEarned: "2026-09-25 04:00:00" } } },
+      );
+    });
+    vi.stubGlobal("fetch", fetch);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await syncRa()).toEqual([]);
+    expect((await listProgress(OCT)).map((p) => p.name)).toEqual(["Ana"]);
+
+    // Six minutes on, only Bo is due.
+    busy = false;
+    fetch.mockClear();
+    await sql`update users set ra_synced_at = ra_synced_at - interval '6 minutes'`;
+    expect(await syncRa()).toEqual([]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls.every(([url]) => String(url).includes("u=BO"))).toBe(true);
+    expect((await listProgress(OCT)).map((p) => p.name).sort()).toEqual(["Ana", "Bo"]);
   });
 });
 
