@@ -39,6 +39,14 @@ a host saves it.
 Every email has an unsubscribe link that works without signing in. The timing
 and the daily sending cap are in `src/data/emails.ts`.
 
+The homepage also takes RSVPs for the next meetup. Signed-in members answer
+going, maybe, or can't make it, and can add a short note about what they are
+bringing (a console, games, snacks). Everyone sees the headcount and the gear
+list; the names behind them are shown to signed-in members only. The first note
+a member saves while going is posted once to Discord, hosts can take a note
+down, and the meetup reminder email carries the headcount. The note's length
+limit is in `src/data/rsvp.ts`.
+
 `/calendar.ics` is a calendar feed of the meetups for calendar apps to subscribe
 to, linked from the homepage. It is generated from the schedule in
 `src/data/meeting.ts`, lists every meetup from the first one through a year
@@ -75,7 +83,8 @@ emails are printed to the server log instead of sent.
 | `EMAIL_ANNOUNCE_FROM` | Optional. Sender of club emails. Defaults to `Sac Retro Game Club <admin@sacretrogame.club>` |
 | `GUIDE_DRAFT_TOKEN` | Optional. A long random string. A script that shows it can ask which game needs a "how to play" guide and hand in a draft for a host to review |
 | `DISCORD_GOTM_WEBHOOK_URL` | Optional. Channel webhook for new nominations, voting opening, and the winner |
-| `ADMIN_DISCORD_IDS`, `ADMIN_EMAILS` | Comma separated. Hosts who can open or close the game vote early and remove nominations |
+| `DISCORD_MEETUP_WEBHOOK_URL` | Optional. Channel webhook that hears what members are bringing to the next meetup |
+| `ADMIN_DISCORD_IDS`, `ADMIN_EMAILS` | Comma separated. Hosts who can open or close the game vote early, remove nominations, and take down RSVP notes |
 | `RA_API_KEY` | Optional. RetroAchievements web API key (from any RA account's settings). Without it, linking RetroAchievements is hidden and only the honor system box works |
 | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY` | Optional. The Discord app behind the intro gate: its bot token (needs Manage Roles and Send Messages) and its public key, used to verify requests to `/api/discord/interactions` |
 | `DISCORD_MEMBER_ROLE_ID`, `DISCORD_INTRO_CHANNEL_ID` | The role a new member gets after introducing themselves, and the channel their intro is posted in |

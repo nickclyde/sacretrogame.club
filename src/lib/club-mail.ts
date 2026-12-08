@@ -41,6 +41,8 @@ export function reminderMail(m: {
   /** The vote held at this meetup. */
   cycle: Pick<Cycle, "key" | "opensAt">;
   nominations: number;
+  /** How many members have said they're going. */
+  going: number;
 }): Mail {
   const day = m.meeting.start.toLocaleDateString("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric" });
   const paragraphs = [
@@ -56,11 +58,16 @@ export function reminderMail(m: {
         : "Nobody has nominated a game yet, so yours could be the first. You can add one") +
       ` until voting opens at ${clock(m.cycle.opensAt)} that day.`,
   );
+  paragraphs.push(
+    (m.going ? `${count(m.going, "member")} ${m.going === 1 ? "is" : "are"} going so far. ` : "") +
+      "Let us know if you're coming, and what you're bringing.",
+  );
   return {
     subject: `Sac Retro Game Club meets ${day}`,
     paragraphs,
     links: [
-      { label: "Meetup details", url: siteUrl("/") },
+      // The RSVP box sits right under the meetup details on the homepage.
+      { label: "RSVP", url: siteUrl("/#rsvp") },
       { label: "Nominate a game", url: siteUrl("/game-of-the-month") },
     ],
   };

@@ -10,7 +10,7 @@ const nom = (id: string, title: string, extra: Partial<Nomination> = {}): Nomina
 
 describe("reminderMail", () => {
   const cycle = gotmCycle(new Date("2026-12-14T09:00:00-08:00"));
-  const base = { meeting: cycle.meeting, library: MEETING_LIBRARY, cycle };
+  const base = { meeting: cycle.meeting, library: MEETING_LIBRARY, cycle, going: 0 };
 
   it("says when and where, what we're playing, and how the vote stands", () => {
     const mail = reminderMail({ ...base, game: { title: "Super Metroid", platform: "SNES" }, nominations: 4 });
@@ -20,12 +20,19 @@ describe("reminderMail", () => {
     expect(mail.paragraphs[2]).toBe(
       "We'll also pick the next game together. There are 4 nominations so far, and you can add yours until voting opens at 3 PM that day.",
     );
-    expect(mail.links[0].url).toBe("https://sacretrogame.club/");
+    expect(mail.paragraphs[3]).toBe("Let us know if you're coming, and what you're bringing.");
+    expect(mail.links[0]).toEqual({ label: "RSVP", url: "https://sacretrogame.club/#rsvp" });
+  });
+
+  it("says how many members are going", () => {
+    const going = (n: number) => reminderMail({ ...base, game: null, nominations: 0, going: n }).paragraphs[2];
+    expect(going(1)).toBe("1 member is going so far. Let us know if you're coming, and what you're bringing.");
+    expect(going(5)).toContain("5 members are going so far.");
   });
 
   it("leaves out the game when none was picked, and invites the first nomination", () => {
     const mail = reminderMail({ ...base, game: null, nominations: 0 });
-    expect(mail.paragraphs).toHaveLength(2);
+    expect(mail.paragraphs).toHaveLength(3);
     expect(mail.paragraphs[1]).toContain("Nobody has nominated a game yet, so yours could be the first. You can add one until");
     expect(reminderMail({ ...base, game: null, nominations: 1 }).paragraphs[1]).toContain("There is 1 nomination so far");
   });

@@ -9,6 +9,7 @@ import { LABELS, computeResults, headline } from "./results";
 const RESULTS_URL = "https://sacretrogame.club/results";
 const GOTM_URL = "https://sacretrogame.club/game-of-the-month";
 const LEADERBOARD_URL = "https://sacretrogame.club/game-of-the-month/leaderboard";
+const RSVP_URL = "https://sacretrogame.club/#rsvp";
 
 // Names, game titles, and pitches are typed by members, so keep them from formatting or pinging.
 export function plain(name: string) {
@@ -120,6 +121,20 @@ export function winnerMessage(cycleKey: string, winner: Nomination, result: IrvR
     // A game named for a month reads as "wait until then", so say when to play it instead.
     `Start playing now, we'll talk about it at the ${meetupDay(cycleKey)} meetup.`,
     `It won with ${last.tallies[winner.id]} of ${counted} ballots ${rounds}. Round by round: <${GOTM_URL}>`,
+  ].join("\n");
+}
+
+/** Posts to the meetup channel webhook in DISCORD_MEETUP_WEBHOOK_URL. */
+export function announceMeetup(content: string) {
+  return postWebhook(process.env.DISCORD_MEETUP_WEBHOOK_URL, content);
+}
+
+/** A member said what they're bringing to a meetup. `going` is the headcount so far, them included. */
+export function bringingMessage(meetup: Date, name: string, bringing: string, going: number) {
+  const day = meetup.toLocaleDateString("en-US", { timeZone: TZ, month: "long", day: "numeric" });
+  return [
+    `🎒 **${plain(name)}** is coming to the ${day} meetup and bringing: ${plain(bringing.replace(/\s+/g, " "))}`,
+    `${going} going so far: <${RSVP_URL}>`,
   ].join("\n");
 }
 

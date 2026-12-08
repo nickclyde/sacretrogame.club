@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ballot } from "./ballot";
-import { ballotMessage, finishedMessage, nominationMessage, votingOpenMessage, winnerMessage } from "./discord";
+import { ballotMessage, bringingMessage, finishedMessage, nominationMessage, votingOpenMessage, winnerMessage } from "./discord";
 import { gotmCycle, gotmResults, type Nomination } from "./gotm";
 
 const ballot = (name: string, slots: string[], weeks: string[], libraries: string[]): Ballot => ({
@@ -103,5 +103,13 @@ describe("finishedMessage", () => {
     const msg = finishedMessage(true, "Bo", "A Link to the Past", { via: "ra", mastered: true, hardcore: true }, 3);
     expect(msg).toContain("(mastered on RetroAchievements in hardcore)!");
     expect(msg).toContain("3 members have finished it so far");
+  });
+});
+
+describe("bringingMessage", () => {
+  it("says who is bringing what to which meetup, escaping what members typed", () => {
+    const msg = bringingMessage(new Date("2026-12-16T18:00:00-08:00"), "*Ana*", "a CRT and @everyone's [Saturn](https://example.com)", 6);
+    expect(msg).toContain("🎒 **\\*Ana\\*** is coming to the December 16 meetup and bringing: a CRT and \\@everyone's \\[Saturn\\]\\(https://example.com\\)");
+    expect(msg).toContain("6 going so far: <https://sacretrogame.club/#rsvp>");
   });
 });

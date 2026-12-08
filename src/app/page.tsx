@@ -1,10 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
+import { RemoveBringing } from "@/components/RemoveBringing";
+import { RsvpForm } from "@/components/RsvpForm";
 import { VenueMap } from "@/components/VenueMap";
 import { DISCORD_INVITE_URL } from "@/data/club";
 import { isBoxArt } from "@/data/games";
 import { directionsUrl, fullAddress } from "@/data/libraries";
 import { MEETINGS, MEETING_LIBRARY } from "@/data/meeting";
+import { getUser } from "@/lib/auth/session";
 import { calendarLinks } from "@/lib/calendar";
 import { countFinishers, syncRaLater } from "@/lib/finishers";
 import { pickForMonth } from "@/lib/game-picks";
@@ -13,6 +16,7 @@ import { syncCycle } from "@/lib/gotm-announce";
 import { currentCycle } from "@/lib/gotm-db";
 import { TZ, nextMeeting, ruleFor } from "@/lib/meeting";
 import { sendDueMailLater } from "@/lib/mail-schedule";
+import { headcount, listRsvps, rsvpSummary } from "@/lib/rsvp";
 
 // The next meeting date depends on the current time.
 export const dynamic = "force-dynamic";
@@ -28,7 +32,15 @@ export default async function Home() {
   const month = monthKey(start);
   const rule = ruleFor(MEETINGS, month);
   const calendar = calendarLinks();
-  const [game, cycle, finished] = await Promise.all([pickForMonth(month), currentCycle(), countFinishers(month)]);
+  const [game, cycle, finished, rsvps, user] = await Promise.all([
+    pickForMonth(month),
+    currentCycle(),
+    countFinishers(month),
+    listRsvps(month),
+    getUser(),
+  ]);
+  const turnout = rsvpSummary(rsvps);
+  const mine = user ? rsvps.find((r) => r.userId === user.id) : undefined;
   syncRaLater();
   // Any visit here opens the vote on time too, not only a visit to the game of the month page.
   await syncCycle(cycle);
@@ -76,19 +88,89 @@ export default async function Home() {
             </a>
           </p>
           <p className="mt-3 max-w-[60ch]">
-            Put every meetup on your calendar:{" "}
+            Put our meetups on your calendar:{" "}
             <a className="font-bold underline" href={calendar.webcal}>Apple Calendar or Outlook</a>
             {" or "}
             <a className="font-bold underline" href={calendar.google} target="_blank" rel="noreferrer">Google Calendar</a>.
-            It keeps up with the schedule by itself.
+            <p className="text-sm">
+              We meet on the {ORDINALS[rule.week - 1]} {weekday} of every month.
+            </p>
           </p>
         </div>
         <VenueMap library={MEETING_LIBRARY} />
-        <p className="mt-6 text-sm">
-          We meet on the {ORDINALS[rule.week - 1]} {weekday} of every month. Members picked the schedule by
-          ranked choice vote, then we moved from the 2nd to the 3rd week because the room was booked.{" "}
-          <Link href="/results" className="underline">See how the vote went</Link>.
+
+      </section>
+
+      <section id="rsvp">
+        <h2 className="mb-1 font-pixel text-2xl">RSVPs</h2>
+        <p className="mb-4 max-w-[60ch]">
+          {headcount(turnout) ? (
+            <>
+              <strong>{headcount(turnout)}</strong> for {date}.
+            </>
+          ) : (
+            "Nobody has said they're coming yet."
+          )}{" "}
+          Tell us if you&apos;re coming and what you&apos;re bringing, so the hosts know how many to expect and
+          nobody hauls a second CRT.
         </p>
+        {!user ? (
+          <>
+            {/* Names are for members, so a visitor gets the gear on its own. */}
+            {turnout.gear.length > 0 && (
+              <div className="mb-5">
+                <p className="font-bold">On the tables so far</p>
+                <ul className="mt-1 list-inside list-disc">
+                  {turnout.gear.map((g, i) => <li key={i}>{g}</li>)}
+                </ul>
+              </div>
+            )}
+            <p>
+              <Link href={`/sign-in?next=${encodeURIComponent("/#rsvp")}`} className="pixel-btn inline-block bg-yellow text-xl">
+                Sign in to RSVP
+              </Link>
+            </p>
+            <p className="mt-3 text-sm text-muted">Members can see who&apos;s coming once they sign in.</p>
+          </>
+        ) : (
+          <>
+            {user.displayName ? (
+              <RsvpForm month={month} answer={mine?.answer ?? null} bringing={mine?.bringing ?? null} />
+            ) : (
+              <p>
+                <Link href={`/account?next=${encodeURIComponent("/#rsvp")}`} className="font-bold underline">
+                  Pick a display name
+                </Link>{" "}
+                to RSVP.
+              </p>
+            )}
+            {(["going", "maybe"] as const).map((answer) => {
+              const group = rsvps.filter((r) => r.answer === answer);
+              if (group.length === 0) return null;
+              return (
+                <div key={answer} className="mt-5">
+                  <h3 className="mb-2 font-pixel text-xl">
+                    {answer === "going" ? "Going" : "Maybe"} ({group.length})
+                  </h3>
+                  <ul className="flex flex-col gap-2">
+                    {group.map((r) => (
+                      <li key={r.userId} className="flex flex-wrap items-baseline gap-x-3 border-[3px] border-ink bg-field px-3 py-2">
+                        <span className="font-bold">{r.name}</span>
+                        {r.bringing && <span className="min-w-0 break-words">Bringing: {r.bringing}</span>}
+                        {r.bringing && user.isAdmin && <RemoveBringing month={month} userId={r.userId} name={r.name} />}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+            {rsvps.some((r) => r.answer === "no") && (
+              <p className="mt-5 text-sm text-muted">
+                Can&apos;t make it: {rsvps.filter((r) => r.answer === "no").map((r) => r.name).join(", ")}
+              </p>
+            )}
+          </>
+        )}
       </section>
 
       <section>
@@ -100,11 +182,10 @@ export default async function Home() {
                 {...game.image}
                 alt=""
                 unoptimized={isBoxArt(game.image)} // Wikimedia throttles the optimizer, see Cover.
-                className={`mb-4 h-auto w-full ${
-                  !isBoxArt(game.image)
-                    ? "logo-plate max-w-[320px]"
-                    : `border-[3px] border-ink ${game.image.height > game.image.width ? "max-w-[200px]" : "max-w-[280px]"}`
-                }`}
+                className={`mb-4 h-auto w-full ${!isBoxArt(game.image)
+                  ? "logo-plate max-w-[320px]"
+                  : `border-[3px] border-ink ${game.image.height > game.image.width ? "max-w-[200px]" : "max-w-[280px]"}`
+                  }`}
               />
             )}
             <p className="font-pixel text-3xl leading-tight">{game.title}</p>
@@ -176,11 +257,9 @@ export default async function Home() {
       </section>
 
       <section>
-        <h2 className="mb-1 font-pixel text-2xl">More coming soon</h2>
-        <p className="max-w-[60ch] text-muted">
-          This site is just getting started. More about the club is on the way. Until then,{" "}
-          <a href={DISCORD_INVITE_URL} target="_blank" rel="noreferrer" className="underline">the Discord</a> is
-          where everything happens.
+        <h2 className="mb-1 font-pixel text-2xl">Questions?</h2>
+        <p className="max-w-[60ch]">
+          Feel free to reach out to <Link href="mailto:admin@sacretrogame.club" className="font-bold underline">admin@sacretrogame.club</Link> with any questions or suggestions!
         </p>
       </section>
     </div>

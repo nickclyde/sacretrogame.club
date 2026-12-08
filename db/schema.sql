@@ -151,3 +151,17 @@ create table if not exists announcement_emails (
   created_at   timestamptz not null default now(),
   primary key (announcement, user_id)
 );
+
+-- Who is coming to each meetup and what they are bringing. Names are shown to signed-in members only.
+create table if not exists rsvps (
+  month        text not null, -- The meetup's month, same keys as GAME_PICKS.
+  user_id      uuid not null references users on delete cascade,
+  answer       text not null, -- 'going', 'maybe', or 'no'
+  bringing     text,
+  -- Set once the Discord post about what they're bringing is claimed, and kept on clearing so it never reposts.
+  announced_at timestamptz,
+  removed_at   timestamptz,   -- A cleared RSVP.
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  primary key (month, user_id)
+);

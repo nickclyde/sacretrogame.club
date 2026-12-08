@@ -14,6 +14,7 @@ import { settle } from "./gotm-announce";
 import { getHowToPlay, listGameBallots, listNominations } from "./gotm-db";
 import { parseGuide } from "./guide";
 import { pacificDay, pacificHour } from "./meeting";
+import { listRsvps, rsvpSummary } from "./rsvp";
 import { emailSubscribers } from "./subscribers";
 import { wikipediaIntro } from "./wikipedia";
 
@@ -84,8 +85,15 @@ export function sendDueMailLater(cycle: Cycle, now = new Date()) {
   if (reminderDue(cycle, now)) {
     after(() =>
       emailSubscribers(`reminder:${month}`, async () => {
-        const [game, nominations] = await Promise.all([pickForMonth(month), listNominations(cycle.key)]);
-        return reminderMail({ meeting: cycle.meeting, library: MEETING_LIBRARY, game, cycle, nominations: nominations.length });
+        const [game, nominations, rsvps] = await Promise.all([pickForMonth(month), listNominations(cycle.key), listRsvps(month)]);
+        return reminderMail({
+          meeting: cycle.meeting,
+          library: MEETING_LIBRARY,
+          game,
+          cycle,
+          nominations: nominations.length,
+          going: rsvpSummary(rsvps).going,
+        });
       }),
     );
   }
