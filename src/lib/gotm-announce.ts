@@ -1,18 +1,25 @@
 import { after } from "next/server";
+import { votingMail } from "./club-mail";
 import { announceGotm, votingOpenMessage, winnerMessage } from "./discord";
 import { gotmResults, type Cycle, type Nomination } from "./gotm";
 import { claimAnnouncement, listGameBallots, listNominations, setRaGameIds, storedWinner } from "./gotm-db";
+import { emailSubscribers } from "./subscribers";
 import { getRetroAchievementsIds } from "./wikidata";
 
 /**
  * Posts "voting is open" and the winner to Discord the first time any request notices those
  * moments have passed. There is no scheduler: during the meetup the live page refreshes every
- * few seconds, so these go out within moments.
+ * few seconds, so these go out within moments. Members who asked for email hear that voting is
+ * open at the same time, and the winner the next day (see mail-schedule.ts).
  */
 export async function syncCycle(cycle: Cycle) {
   if (cycle.phase !== "nominating" && (await claimAnnouncement(cycle.key, "opened"))) {
     const count = (await listNominations(cycle.key)).length;
     after(() => announceGotm(votingOpenMessage(cycle, count)));
+    // Not worth an email if nobody noticed until the vote was over, or there is nothing to rank.
+    if (cycle.phase === "voting" && count > 0) {
+      after(() => emailSubscribers(`voting:${cycle.key}`, () => votingMail(cycle, count)));
+    }
   }
   if (cycle.phase === "closed") await settle(cycle.key);
 }

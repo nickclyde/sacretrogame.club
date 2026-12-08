@@ -9,13 +9,13 @@ describe("gotmCycle", () => {
     expect(c.key).toBe("2026-11");
     expect(c.phase).toBe("nominating");
     expect(c.meeting.start).toEqual(at("2026-10-14T18:00:00-07:00"));
-    expect(c.opensAt).toEqual(at("2026-10-14T17:00:00-07:00"));
+    expect(c.opensAt).toEqual(at("2026-10-14T15:00:00-07:00"));
     expect(c.closesAt).toEqual(at("2026-10-14T19:45:00-07:00"));
   });
 
   it("moves through voting and closed during the meetup", () => {
-    expect(gotmCycle(at("2026-10-14T16:59:59-07:00")).phase).toBe("nominating");
-    expect(gotmCycle(at("2026-10-14T17:00:00-07:00")).phase).toBe("voting");
+    expect(gotmCycle(at("2026-10-14T14:59:59-07:00")).phase).toBe("nominating");
+    expect(gotmCycle(at("2026-10-14T15:00:00-07:00")).phase).toBe("voting");
     expect(gotmCycle(at("2026-10-14T19:44:59-07:00")).phase).toBe("voting");
     expect(gotmCycle(at("2026-10-14T19:45:00-07:00")).phase).toBe("closed");
     expect(gotmCycle(at("2026-10-14T19:59:59-07:00")).key).toBe("2026-11");
@@ -30,7 +30,7 @@ describe("gotmCycle", () => {
   it("follows Pacific time across the fall DST change", () => {
     const c = gotmCycle(at("2026-10-20T12:00:00-07:00"));
     expect(c.meeting.start).toEqual(at("2026-11-18T18:00:00-08:00"));
-    expect(c.opensAt).toEqual(at("2026-11-18T17:00:00-08:00"));
+    expect(c.opensAt).toEqual(at("2026-11-18T15:00:00-08:00"));
   });
 
   it("rolls over the year", () => {

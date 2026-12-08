@@ -7,7 +7,7 @@ import type { Phase } from "@/lib/gotm";
 type Props = { phase: Phase; opensAt: string; closesAt: string };
 
 const CONFIRM = {
-  "open-now": "Open voting now? Nominations close and the club gets a Discord post.",
+  "open-now": "Open voting now? Nominations close, and the club gets a Discord post and an email.",
   "close-now": "Close voting now and reveal the winner?",
   reset: "Go back to the regular schedule? A recorded winner is cleared and counted again when voting closes.",
 } as const;

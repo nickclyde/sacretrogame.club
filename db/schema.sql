@@ -14,7 +14,8 @@ create table if not exists ballots (
 create table if not exists users (
   id           uuid primary key default gen_random_uuid(),
   display_name text not null,
-  -- Verified email, used only to sign in and to link sign-in methods. Never shown.
+  -- Verified email, used to sign in, to link sign-in methods, and for announcements the member
+  -- asked for. Never shown to anyone else.
   email        text unique,
   created_at   timestamptz not null default now()
 );
@@ -129,4 +130,19 @@ create table if not exists ra_progress (
   last_at     timestamptz,
   updated_at  timestamptz not null default now(),
   primary key (month, user_id)
+);
+
+-- Members who asked for club news by email: a reminder before each meetup, when game of the
+-- month voting opens, and the winner. Off unless they turn it on, and only sent to users.email.
+alter table users add column if not exists email_announcements boolean not null default false;
+-- Goes in the unsubscribe link of those emails, so turning them off never needs a sign-in.
+alter table users add column if not exists unsubscribe_token text unique;
+
+-- Who was sent each announcement. Rows are written before sending, so nobody gets one twice,
+-- even when a host reopens a vote.
+create table if not exists announcement_emails (
+  announcement text not null, -- Such as 'reminder:2026-12', 'voting:2027-01', or 'winner:2027-01:<nomination id>'.
+  user_id      uuid not null references users on delete cascade,
+  created_at   timestamptz not null default now(),
+  primary key (announcement, user_id)
 );

@@ -14,6 +14,7 @@ import { gotmResults, monthName, previousKey, type Cover, type Nomination } from
 import { syncCycle } from "@/lib/gotm-announce";
 import { currentCycle, getGameBallot, listGameBallots, listNominations } from "@/lib/gotm-db";
 import { TZ } from "@/lib/meeting";
+import { sendDueMailLater } from "@/lib/mail-schedule";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -31,6 +32,7 @@ const time = (d: Date) => d.toLocaleTimeString("en-US", { timeZone: TZ, hour: "n
 export default async function GameOfTheMonth() {
   const [user, cycle] = await Promise.all([getUser(), currentCycle()]);
   await syncCycle(cycle);
+  sendDueMailLater(cycle);
   const [nominations, ballots, nowPlaying, myBallot] = await Promise.all([
     listNominations(cycle.key),
     listGameBallots(cycle.key),
@@ -111,7 +113,7 @@ export default async function GameOfTheMonth() {
               {cycle.phase === "nominating" ? (
                 <>
                   Nominate up to {NOMINATIONS_PER_PERSON} games you&apos;d like the club to play. Voting opens{" "}
-                  <strong>{when(cycle.opensAt)}</strong>, an hour before the meetup at {MEETING_LIBRARY.name}, and
+                  <strong>{when(cycle.opensAt)}</strong>, a few hours before the meetup at {MEETING_LIBRARY.name}, and
                   closes at {time(cycle.closesAt)} so we can reveal the winner together. Rank as many nominations as
                   you like: if your favorite gets knocked out, your vote moves to your next pick.
                 </>

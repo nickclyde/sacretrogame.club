@@ -4,7 +4,7 @@ import { MEETINGS } from "@/data/meeting";
 import { sql } from "./db";
 import { announceGotm, finishedMessage } from "./discord";
 import { pickForMonth } from "./game-picks";
-import { monthKey, previousKey } from "./gotm";
+import { meetupIn, monthKey, previousKey } from "./gotm";
 import { nextMeeting } from "./meeting";
 import { gameProgress, raConfigured, raGameIdFromUrl, userAwards, type RaAward, type RaProgress, type RaUser } from "./retroachievements";
 
@@ -35,12 +35,6 @@ const CHECKS_PER_SYNC = 10;
 const SHOUT_OUT_WITHIN_MS = 7 * 24 * 60 * 60 * 1000;
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
-
-/** The meetup held in a month, given as YYYY-MM. */
-function meetupIn(key: string) {
-  const [y, m] = key.split("-").map(Number);
-  return nextMeeting(MEETINGS, new Date(Date.UTC(y, m - 1, 1, 12)));
-}
 
 /** The month whose game is being played now: the one discussed at the next meetup. */
 export function playingMonth(now = new Date()) {

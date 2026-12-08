@@ -36,8 +36,8 @@ export default async function SignIn(props: PageProps<"/sign-in">) {
       <section>
         <h1 className="font-pixel text-4xl leading-tight">Sign in</h1>
         <p className="mt-3">
-          Sign in to nominate games and vote for the game of the month. Use whichever option you like: it&apos;s
-          the same account either way.
+          Sign in to nominate games, vote for the game of the month, and get club emails. Use whichever option
+          you like: it&apos;s the same account either way.
         </p>
         {user && (
           <p className="mt-3 border-l-4 border-green pl-3">

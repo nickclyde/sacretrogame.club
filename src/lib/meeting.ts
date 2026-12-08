@@ -23,6 +23,20 @@ function pacific(year: number, month: number, day: number, hours: number): Date 
   throw new Error("unreachable");
 }
 
+const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** A Pacific wall-clock hour on the calendar day some number of days after (or, if negative, before) an instant's Pacific date. */
+export function pacificDay(date: Date, offsetDays: number, hours: number): Date {
+  const [year, month, day] = dayFmt.format(date).split("-").map(Number);
+  const d = new Date(Date.UTC(year, month - 1, day + offsetDays));
+  return pacific(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hours);
+}
+
+/** The hour of the day in Pacific time, 0 to 23. */
+export function pacificHour(date: Date) {
+  return Number(hourFmt.format(date));
+}
+
 /** The rule in effect for a month given as YYYY-MM. Months before the first rule use the first rule. */
 export function ruleFor(rules: MeetingRule[], key: string): MeetingRule {
   return rules.findLast((r) => r.from <= key) ?? rules[0];

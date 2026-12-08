@@ -9,6 +9,7 @@ import { RaGamesForm } from "@/components/RaGamesForm";
 import { finishMonths, getRaAccount } from "@/lib/finishers";
 import { monthName } from "@/lib/gotm";
 import { raConfigured, raGameIdFromUrl, raProfileUrl } from "@/lib/retroachievements";
+import { getEmailSettings } from "@/lib/subscribers";
 
 export const metadata = { title: "Account | Sac Retro Game Club" };
 
@@ -22,6 +23,9 @@ const MESSAGES: Record<string, { text: string; error?: boolean }> = {
     text: "That sign-in already belongs to a different account, so it wasn't added. Sign out and use it to reach that account.",
     error: true,
   },
+  "emails-on": { text: "Club emails are on. Every one has an unsubscribe link." },
+  "emails-off": { text: "Club emails are off." },
+  "emails-no-address": { text: "Add an email address first, under Ways to sign in.", error: true },
   "ra-linked": { text: "RetroAchievements linked. Games of the month you've beaten are on the leaderboard." },
   "ra-checked": { text: "Checked RetroAchievements. The leaderboard is up to date." },
   "ra-unlinked": { text: "RetroAchievements unlinked. Games it already found stay on the leaderboard." },
@@ -38,10 +42,12 @@ export default async function Account(props: PageProps<"/account">) {
   const welcome = Boolean(params.welcome) || !user.displayName;
   const next = typeof params.next === "string" ? safeNext(params.next) : null;
   const ra = typeof params.ra === "string" ? `ra-${params.ra}` : null;
-  const code = [params.error, params.saved && "saved", params.linked && "linked", ra].find((v) => typeof v === "string");
+  const emails = typeof params.emails === "string" ? `emails-${params.emails}` : null;
+  const code = [params.error, params.saved && "saved", params.linked && "linked", ra, emails].find((v) => typeof v === "string");
   const message = code ? MESSAGES[code] : null;
-  const [linked, raAccount, hostMonths] = await Promise.all([
+  const [linked, mail, raAccount, hostMonths] = await Promise.all([
     getIdentities(user.id),
+    getEmailSettings(user.id),
     getRaAccount(user.id),
     user.isAdmin && raConfigured() ? finishMonths() : [],
   ]);
@@ -112,6 +118,46 @@ export default async function Account(props: PageProps<"/account">) {
           </div>
         )}
       </section>
+
+      {emailConfigured() && (
+        <section id="emails" className="scroll-mt-6">
+          <h2 className="font-pixel text-2xl">Club emails</h2>
+          {mail.subscribed ? (
+            <>
+              <p className="mt-2">
+                On. A reminder a week before each meetup, a note when game of the month voting opens, and the
+                winner the day after go to <strong className="break-all">{mail.email}</strong>.
+              </p>
+              <form method="post" action="/api/account/emails" className="mt-4">
+                <input type="hidden" name="action" value="off" />
+                <button type="submit" className="pixel-btn bg-field">Turn off emails</button>
+              </form>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-muted">
+                Keep up with the club without Discord: a reminder a week before each meetup, a note when game
+                of the month voting opens, and the winner the day after. Three emails a month, each with an
+                unsubscribe link.
+              </p>
+              {mail.email ? (
+                <form method="post" action="/api/account/emails" className="mt-4">
+                  <input type="hidden" name="action" value="on" />
+                  <p className="mb-3">
+                    They&apos;ll go to <strong className="break-all">{mail.email}</strong>.
+                  </p>
+                  <button type="submit" className="pixel-btn bg-yellow">Email me</button>
+                </form>
+              ) : (
+                <p className="mt-3">
+                  This account has no email address yet. Add one under <strong>Ways to sign in</strong> above, then
+                  come back here.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      )}
 
       {raConfigured() && (
         <section>

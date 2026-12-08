@@ -39,6 +39,12 @@ export function monthName(key: string) {
   return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-US", { timeZone: "UTC", month: "long" });
 }
 
+/** The meetup held in a month, given as YYYY-MM. */
+export function meetupIn(key: string) {
+  const [y, m] = key.split("-").map(Number);
+  return nextMeeting(MEETINGS, new Date(Date.UTC(y, m - 1, 1, 12)));
+}
+
 /**
  * The vote that is coming up or underway. It belongs to the next meetup and stays current until
  * that meetup ends, then the following month's nominations open.

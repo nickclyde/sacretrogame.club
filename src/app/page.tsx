@@ -8,8 +8,10 @@ import { MEETINGS, MEETING_LIBRARY } from "@/data/meeting";
 import { countFinishers, syncRaLater } from "@/lib/finishers";
 import { pickForMonth } from "@/lib/game-picks";
 import { monthKey, monthName } from "@/lib/gotm";
+import { syncCycle } from "@/lib/gotm-announce";
 import { currentCycle } from "@/lib/gotm-db";
 import { TZ, nextMeeting, ruleFor } from "@/lib/meeting";
+import { sendDueMailLater } from "@/lib/mail-schedule";
 
 // The next meeting date depends on the current time.
 export const dynamic = "force-dynamic";
@@ -26,6 +28,9 @@ export default async function Home() {
   const rule = ruleFor(MEETINGS, month);
   const [game, cycle, finished] = await Promise.all([pickForMonth(month), currentCycle(), countFinishers(month)]);
   syncRaLater();
+  // Any visit here opens the vote on time too, not only a visit to the game of the month page.
+  await syncCycle(cycle);
+  sendDueMailLater(cycle);
 
   return (
     <div className="flex flex-col gap-12">
@@ -150,6 +155,14 @@ export default async function Home() {
               <Link href="/game-of-the-month" className="font-bold underline">Watch the results live</Link>
             </>
           )}
+        </p>
+      </section>
+
+      <section>
+        <h2 className="mb-1 font-pixel text-2xl">Not on Discord?</h2>
+        <p className="max-w-[60ch]">
+          Get an email a week before each meetup, when game of the month voting opens, and when the winner is picked.{" "}
+          <Link href="/account#emails" className="font-bold underline">Sign up for club emails</Link>
         </p>
       </section>
 

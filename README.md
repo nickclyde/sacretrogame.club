@@ -9,7 +9,7 @@ the results stay up.
 `/game-of-the-month` is where members choose the next game together. Between
 meetups, signed-in members nominate up to two games each (searched from
 [Wikidata](https://www.wikidata.org) with box art from Wikipedia, or typed in by
-hand with an optional info link; a Wikipedia link also brings in the box art). Voting opens an hour before the meetup and closes 15 minutes
+hand with an optional info link; a Wikipedia link also brings in the box art). Voting opens three hours before the meetup and closes 15 minutes
 before it ends, and the page shows the instant runoff count live so the room can
 watch the winner come in. People sign in with Discord (members of the club
 server), Google, or a link sent by email.
@@ -25,6 +25,12 @@ condition achievements earned since the pick) and their latest achievement.
 There is also an all-time board. The RetroAchievements sets for a
 vote winner come from Wikidata, and hosts can change them on their account page.
 
+Members who would rather not follow the Discord can turn on club emails on their
+account page: a reminder a week before each meetup, a note when game of the
+month voting opens, and the winner the day after the meetup. Every email has an
+unsubscribe link that works without signing in. The timing and the daily
+sending cap are in `src/data/emails.ts`.
+
 ## Develop
 
 ```sh
@@ -36,8 +42,8 @@ pnpm test
 Without `DATABASE_URL`, the site uses an in-memory Postgres
 ([PGlite](https://pglite.dev)) with `db/schema.sql` applied, so it runs with no
 setup. Tests always use it. Without `GOOGLE_MAPS_API_KEY`, drive time lookups
-are disabled. Without `RESEND_API_KEY` in development, sign-in links are printed
-to the server log instead of emailed.
+are disabled. Without `RESEND_API_KEY` in development, sign-in links and club
+emails are printed to the server log instead of sent.
 
 ## Configuration
 
@@ -52,6 +58,7 @@ to the server log instead of emailed.
 | `DISCORD_GUILD_ID` | Only members of this Discord server can sign in with Discord |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth client. Redirect URI: `<SITE_URL>/api/auth/google/callback` |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sends sign-in links. `EMAIL_FROM` defaults to `Sac Retro Game Club <login@sacretrogame.club>` |
+| `EMAIL_ANNOUNCE_FROM` | Optional. Sender of club emails. Defaults to `Sac Retro Game Club <admin@sacretrogame.club>` |
 | `DISCORD_GOTM_WEBHOOK_URL` | Optional. Channel webhook for new nominations, voting opening, and the winner |
 | `ADMIN_DISCORD_IDS`, `ADMIN_EMAILS` | Comma separated. Hosts who can open or close the game vote early and remove nominations |
 | `RA_API_KEY` | Optional. RetroAchievements web API key (from any RA account's settings). Without it, linking RetroAchievements is hidden and only the honor system box works |
@@ -81,8 +88,10 @@ Addresses entered for drive times are used for a single lookup and are never
 stored or logged.
 
 For the game of the month, the site stores each member's display name, the id
-Discord or Google gives their account, and their email address (only for signing
-in and recognizing the same person across sign-in options, never shown).
+Discord or Google gives their account, and their email address (for signing in
+and recognizing the same person across sign-in options, never shown). Club
+emails go to that address only if the member turns them on, and the site keeps
+a record of which announcements each member was sent so nobody gets one twice.
 Session and sign-in link tokens are stored only as hashes. Who voted is public;
 how anyone ranked the games is not. Who finished each game is public. Members who
 link RetroAchievements have their RA username stored and linked from the
