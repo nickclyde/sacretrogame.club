@@ -20,4 +20,7 @@ export const MEETINGS: MeetingRule[] = [
   { from: "2026-11", week: 3, weekday: 3, startHour: 18, endHour: 20.5 },
 ];
 
+/** The month of the first meetup on this schedule. The calendar feed starts here, so it doesn't list meetups that never happened. */
+export const FIRST_MEETUP = "2026-10";
+
 export const MEETING_LIBRARY = LIBRARIES.find((l) => l.id === "arcade")!;

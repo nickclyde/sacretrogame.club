@@ -5,6 +5,7 @@ import { DISCORD_INVITE_URL } from "@/data/club";
 import { isBoxArt } from "@/data/games";
 import { directionsUrl, fullAddress } from "@/data/libraries";
 import { MEETINGS, MEETING_LIBRARY } from "@/data/meeting";
+import { calendarLinks } from "@/lib/calendar";
 import { countFinishers, syncRaLater } from "@/lib/finishers";
 import { pickForMonth } from "@/lib/game-picks";
 import { monthKey, monthName } from "@/lib/gotm";
@@ -26,6 +27,7 @@ export default async function Home() {
     d.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: d.getUTCMinutes() ? "2-digit" : undefined });
   const month = monthKey(start);
   const rule = ruleFor(MEETINGS, month);
+  const calendar = calendarLinks();
   const [game, cycle, finished] = await Promise.all([pickForMonth(month), currentCycle(), countFinishers(month)]);
   syncRaLater();
   // Any visit here opens the vote on time too, not only a visit to the game of the month page.
@@ -72,6 +74,13 @@ export default async function Home() {
             <a className="font-bold underline" href={directionsUrl(MEETING_LIBRARY)} target="_blank" rel="noreferrer">
               Get directions
             </a>
+          </p>
+          <p className="mt-3 max-w-[60ch]">
+            Put every meetup on your calendar:{" "}
+            <a className="font-bold underline" href={calendar.webcal}>Apple Calendar or Outlook</a>
+            {" or "}
+            <a className="font-bold underline" href={calendar.google} target="_blank" rel="noreferrer">Google Calendar</a>.
+            It keeps up with the schedule by itself.
           </p>
         </div>
         <VenueMap library={MEETING_LIBRARY} />

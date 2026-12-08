@@ -19,7 +19,8 @@ export type Cycle = {
 
 const MINUTE = 60 * 1000;
 
-function addMonths(key: string, n: number) {
+/** A month key some number of months after (or, if negative, before) another. */
+export function addMonths(key: string, n: number) {
   const [y, m] = key.split("-").map(Number);
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;

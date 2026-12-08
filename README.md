@@ -39,6 +39,12 @@ a host saves it.
 Every email has an unsubscribe link that works without signing in. The timing
 and the daily sending cap are in `src/data/emails.ts`.
 
+`/calendar.ics` is a calendar feed of the meetups for calendar apps to subscribe
+to, linked from the homepage. It is generated from the schedule in
+`src/data/meeting.ts`, lists every meetup from the first one through a year
+ahead, and names the game of the month where one has been picked. A meetup that
+moves is updated in place in subscribers' calendars.
+
 ## Develop
 
 ```sh
