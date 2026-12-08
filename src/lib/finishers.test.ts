@@ -81,7 +81,7 @@ describe("completions", () => {
     const ana = await user("Ana");
     const [oct] = await finishMonths();
     await setHonorFinish(OCT, ana, true);
-    expect(await claimShoutOut(oct, ana)).toContain("**Ana** finished **The Legend of Zelda: A Link to the Past**, October's game");
+    expect(await claimShoutOut(oct, ana)).toContain("**Ana** finished **The Legend of Zelda: A Link to the Past**, the game of the month!");
     await setHonorFinish(OCT, ana, false);
     expect(await listFinishers()).toEqual([]);
     await setHonorFinish(OCT, ana, true);

@@ -120,7 +120,7 @@ describe("sendDueMailLater", () => {
     await visit("2026-12-10T09:30:00-08:00");
     expect(sent()).toHaveLength(1);
     expect(sent()[0].subject).toBe("Sac Retro Game Club meets Wednesday, December 16");
-    expect(sent()[0].text).toContain("We'll also pick January's game together. Nobody has nominated a game yet");
+    expect(sent()[0].text).toContain("We'll also pick the next game together. Nobody has nominated a game yet");
   });
 
   /** The December meetup picked Chrono Trigger for January and told Discord. */
@@ -144,8 +144,8 @@ describe("sendDueMailLater", () => {
     await visit("2026-12-17T09:30:00-08:00");
     await visit("2026-12-17T12:00:00-08:00");
     expect(sent()).toHaveLength(1);
-    expect(sent()[0].subject).toBe("January's game of the month is Chrono Trigger");
-    expect(sent()[0].text).toContain("won the club vote at the December meetup with 1 of 1 ballots in the first round.");
+    expect(sent()[0].subject).toBe("The new game of the month is Chrono Trigger");
+    expect(sent()[0].text).toContain("won the club vote at the Dec 16 meetup with 1 of 1 ballots in the first round.");
     expect(sent()[0].text).toContain("How to play\n\nSNES: the game as it shipped.\n\n- Steam: https://store.steampowered.com/app/613830");
   });
 

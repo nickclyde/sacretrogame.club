@@ -46,6 +46,26 @@ export function meetupIn(key: string) {
   return nextMeeting(MEETINGS, new Date(Date.UTC(y, m - 1, 1, 12)));
 }
 
+const shortDay = (d: Date) => d.toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric" });
+const yearOf = (d: Date) => d.toLocaleDateString("en-US", { timeZone: TZ, year: "numeric" });
+
+/** "Dec 16" for "2026-12": the day of that month's meetup. */
+export function meetupDay(key: string) {
+  return shortDay(meetupIn(key).start);
+}
+
+/**
+ * When a month's game is played, as "Nov 18 to Dec 16, 2026": from the meetup that picked it to
+ * the one that discusses it. A game spans two calendar months, so members see these dates rather
+ * than a month name.
+ */
+export function playWindow(key: string) {
+  const end = meetupIn(key).start;
+  const start = meetupIn(previousKey(key)).start;
+  const from = yearOf(start) === yearOf(end) ? shortDay(start) : `${shortDay(start)}, ${yearOf(start)}`;
+  return `${from} to ${shortDay(end)}, ${yearOf(end)}`;
+}
+
 /**
  * The vote that is coming up or underway. It belongs to the next meetup and stays current until
  * that meetup ends, then the following month's nominations open.

@@ -14,7 +14,7 @@ import {
   type FinishMonth,
   type Progress,
 } from "@/lib/finishers";
-import { monthName } from "@/lib/gotm";
+import { playWindow } from "@/lib/gotm";
 import { TZ } from "@/lib/meeting";
 import { raBadgeUrl, raConfigured, raProfileUrl } from "@/lib/retroachievements";
 
@@ -54,8 +54,8 @@ export default async function Finishers() {
         {raConfigured() && (
           <p className="mt-3 max-w-[60ch]">
             Playing with RetroAchievements?{" "}
-            <Link href="/account" className="underline">Link your account</Link> and your progress on this
-            month&apos;s game, and the games you beat, show up here by themselves.
+            <Link href="/account" className="underline">Link your account</Link> and your progress on the
+            current game, and the games you beat, show up here by themselves.
           </p>
         )}
       </section>
@@ -123,7 +123,7 @@ function MonthBoard({
           />
         )}
         <div className="min-w-0">
-          <p className="text-muted">{monthName(month.key)} {month.key.slice(0, 4)}</p>
+          <p className="text-muted">{playWindow(month.key)}</p>
           <h2 className="font-pixel text-2xl leading-tight">{pick.title}</h2>
           <p className="text-sm text-purple">{pick.platform}</p>
         </div>

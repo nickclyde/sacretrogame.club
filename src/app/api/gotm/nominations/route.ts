@@ -82,6 +82,6 @@ export async function POST(request: Request) {
         : `${result.by} already nominated that one.`;
     return Response.json({ error }, { status: 409 });
   }
-  after(async () => announceGotm(nominationMessage(cycle.key, result.nomination, (await listNominations(cycle.key)).length)));
+  after(async () => announceGotm(nominationMessage(result.nomination, (await listNominations(cycle.key)).length)));
   return Response.json({ nomination: result.nomination });
 }

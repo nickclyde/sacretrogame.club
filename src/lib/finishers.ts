@@ -174,7 +174,7 @@ export async function claimShoutOut(month: FinishMonth, userId: string, now = ne
     returning u.display_name, c.via, c.finished_at, c.mastered_at, c.hardcore`;
   if (!row || now.getTime() - new Date(row.finished_at).getTime() > SHOUT_OUT_WITHIN_MS) return null;
   const note = { via: row.via, mastered: Boolean(row.mastered_at), hardcore: row.hardcore };
-  return finishedMessage(month.key, row.display_name, month.pick.title, note, await countFinishers(month.key));
+  return finishedMessage(month.key === playingMonth(now), row.display_name, month.pick.title, note, await countFinishers(month.key));
 }
 
 /**

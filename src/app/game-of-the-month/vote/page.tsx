@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GameBallot } from "@/components/GameBallot";
 import { getUser } from "@/lib/auth/session";
-import { monthName } from "@/lib/gotm";
 import { syncCycle } from "@/lib/gotm-announce";
 import { currentCycle, getGameBallot, listNominations } from "@/lib/gotm-db";
 import { TZ } from "@/lib/meeting";
@@ -38,7 +37,7 @@ export default async function Vote() {
 
   return (
     <>
-      <h1 className="font-pixel text-4xl leading-tight sm:text-5xl">Rank {monthName(cycle.key)}&apos;s games</h1>
+      <h1 className="font-pixel text-4xl leading-tight sm:text-5xl">Rank the nominations</h1>
       <p className="mb-8 mt-3 max-w-[60ch]">
         Put the game you most want to play first, and rank as many as you like. If your top pick gets knocked
         out, your vote moves to your next one. Anything you leave unranked counts as a pass. You can change your

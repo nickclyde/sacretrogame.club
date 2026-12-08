@@ -1,5 +1,5 @@
 import { fullAddress, type Library } from "@/data/libraries";
-import { monthName, previousKey, type Cycle, type Nomination } from "./gotm";
+import { meetupDay, previousKey, type Cycle, type Nomination } from "./gotm";
 import { blocksHtml, blocksText, escapeHtml, plainParagraph, type Block, type Span } from "./guide";
 import type { IrvResult } from "./irv";
 import { webUrl } from "./links";
@@ -43,15 +43,14 @@ export function reminderMail(m: {
   nominations: number;
 }): Mail {
   const day = m.meeting.start.toLocaleDateString("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric" });
-  const month = m.meeting.start.toLocaleDateString("en-US", { timeZone: TZ, month: "long" });
   const paragraphs = [
     `The next meetup is ${day}, from ${clock(m.meeting.start)} to ${clock(m.meeting.end)} at ${m.library.name} (${fullAddress(m.library)}).`,
   ];
   if (m.game) {
-    paragraphs.push(`We'll be talking about ${oneLine(m.game.title)} (${m.game.platform}), ${month}'s game of the month.`);
+    paragraphs.push(`We'll be talking about ${oneLine(m.game.title)} (${m.game.platform}), the current game of the month.`);
   }
   paragraphs.push(
-    `We'll also pick ${monthName(m.cycle.key)}'s game together. ` +
+    `We'll also pick the next game together. ` +
       (m.nominations
         ? `There ${m.nominations === 1 ? "is" : "are"} ${count(m.nominations, "nomination")} so far, and you can add yours`
         : "Nobody has nominated a game yet, so yours could be the first. You can add one") +
@@ -67,9 +66,9 @@ export function reminderMail(m: {
   };
 }
 
-export function votingMail(cycle: Pick<Cycle, "key" | "closesAt">, nominations: number): Mail {
+export function votingMail(cycle: Pick<Cycle, "closesAt">, nominations: number): Mail {
   return {
-    subject: `Voting is open for ${monthName(cycle.key)}'s game of the month`,
+    subject: "Voting is open for the next game of the month",
     paragraphs: [
       `Rank the ${count(nominations, "nomination")} by ${clock(cycle.closesAt)}. Results update live, and we'll reveal the winner together at the meetup.`,
     ],
@@ -88,7 +87,6 @@ export function winnerMail(
   result: IrvResult | null,
   more: { intro?: string[]; guide?: Block[] } = {},
 ): Mail {
-  const month = monthName(cycleKey);
   const title = oneLine(winner.title);
   let how = "";
   if (result) {
@@ -119,10 +117,10 @@ export function winnerMail(
   if (guide) sections.push({ heading: guide[0].kind === "heading" ? undefined : "How to play", blocks: guide });
 
   return {
-    subject: `${month}'s game of the month is ${title}`,
+    subject: `The new game of the month is ${title}`,
     paragraphs: [
-      `${title} (${[winner.platform, winner.year].filter(Boolean).join(", ")}), nominated by ${oneLine(winner.nominator)}, won the club vote at the ${monthName(previousKey(cycleKey))} meetup${how}.`,
-      `We'll talk about it at the ${month} meetup. Any way of playing is encouraged, so play however makes it the most fun.` +
+      `${title} (${[winner.platform, winner.year].filter(Boolean).join(", ")}), nominated by ${oneLine(winner.nominator)}, won the club vote at the ${meetupDay(previousKey(cycleKey))} meetup${how}.`,
+      `Start playing now, we'll talk about it at the ${meetupDay(cycleKey)} meetup. Any way of playing is encouraged, so play however makes it the most fun.` +
         (guide ? " Some of the ways to play are below." : ""),
     ],
     links: [

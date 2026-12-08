@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gotmCycle, gotmResults, monthName, previousKey, type Nomination } from "./gotm";
+import { gotmCycle, gotmResults, meetupDay, monthName, playWindow, previousKey, type Nomination } from "./gotm";
 
 const at = (iso: string) => new Date(iso);
 
@@ -49,6 +49,18 @@ describe("month helpers", () => {
   it("names and steps months", () => {
     expect(monthName("2026-11")).toBe("November");
     expect(previousKey("2027-01")).toBe("2026-12");
+  });
+
+  it("names a month's meetup by its day, whichever rule set it", () => {
+    expect(meetupDay("2026-10")).toBe("Oct 14");
+    expect(meetupDay("2026-12")).toBe("Dec 16");
+  });
+
+  it("says when a game is played, from the meetup that picked it to the one that discusses it", () => {
+    expect(playWindow("2026-12")).toBe("Nov 18 to Dec 16, 2026");
+    expect(playWindow("2027-01")).toBe("Dec 16, 2026 to Jan 20, 2027");
+    // The first game was picked at the first meetup, on September 9.
+    expect(playWindow("2026-10")).toBe("Sep 9 to Oct 14, 2026");
   });
 });
 

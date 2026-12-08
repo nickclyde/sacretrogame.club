@@ -8,7 +8,7 @@ import { MEETINGS, MEETING_LIBRARY } from "@/data/meeting";
 import { calendarLinks } from "@/lib/calendar";
 import { countFinishers, syncRaLater } from "@/lib/finishers";
 import { pickForMonth } from "@/lib/game-picks";
-import { monthKey, monthName } from "@/lib/gotm";
+import { monthKey } from "@/lib/gotm";
 import { syncCycle } from "@/lib/gotm-announce";
 import { currentCycle } from "@/lib/gotm-db";
 import { TZ, nextMeeting, ruleFor } from "@/lib/meeting";
@@ -154,13 +154,13 @@ export default async function Home() {
         <p className="max-w-[60ch]">
           {cycle.phase === "nominating" ? (
             <>
-              The club picks each month&apos;s game together. Nominations for {monthName(cycle.key)} are open, and
-              we vote at the meetup.{" "}
+              The club picks each month&apos;s game together. Nominations for the next one are open, and we
+              vote at the meetup.{" "}
               <Link href="/game-of-the-month" className="font-bold underline">Nominate a game</Link>
             </>
           ) : (
             <>
-              Voting for {monthName(cycle.key)}&apos;s game is happening now.{" "}
+              Voting for the next game is happening now.{" "}
               <Link href="/game-of-the-month" className="font-bold underline">Watch the results live</Link>
             </>
           )}

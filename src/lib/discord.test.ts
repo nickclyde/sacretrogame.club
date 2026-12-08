@@ -42,29 +42,29 @@ describe("game of the month messages", () => {
   });
 
   it("announces a nomination with its pitch, escaped", () => {
-    const msg = nominationMessage("2026-11", nom("a", "Chrono Trigger", { nominator: "@here", pitch: "Time\ntravel **rules**" }), 3);
-    expect(msg).toContain("🎮 **\\@here** nominated **Chrono Trigger** (SNES, 1995) for November's game of the month");
+    const msg = nominationMessage(nom("a", "Chrono Trigger", { nominator: "@here", pitch: "Time\ntravel **rules**" }), 3);
+    expect(msg).toContain("🎮 **\\@here** nominated **Chrono Trigger** (SNES, 1995) for the next game of the month");
     expect(msg).toContain("> Time travel \\*\\*rules\\*\\*");
     expect(msg).toContain("3 nominations so far");
   });
 
   it("links the title to its info page without an embed", () => {
-    const msg = nominationMessage("2026-11", nom("a", "Chrono Trigger", { infoUrl: "https://en.wikipedia.org/wiki/Chrono_Trigger" }), 1);
+    const msg = nominationMessage(nom("a", "Chrono Trigger", { infoUrl: "https://en.wikipedia.org/wiki/Chrono_Trigger" }), 1);
     expect(msg).toContain("nominated **[Chrono Trigger](<https://en.wikipedia.org/wiki/Chrono_Trigger>)** (SNES, 1995)");
   });
 
   it("links other sites too, encoding parentheses", () => {
-    const msg = nominationMessage("2026-11", nom("a", "Tetris", { infoUrl: "https://en.wikipedia.org/wiki/Tetris_(Game_Boy_video_game)" }), 1);
+    const msg = nominationMessage(nom("a", "Tetris", { infoUrl: "https://en.wikipedia.org/wiki/Tetris_(Game_Boy_video_game)" }), 1);
     expect(msg).toContain("**[Tetris](<https://en.wikipedia.org/wiki/Tetris_%28Game_Boy_video_game%29>)**");
   });
 
   it("does not link anything but http(s)", () => {
-    const msg = nominationMessage("2026-11", nom("a", "Chrono Trigger", { infoUrl: "javascript:alert(1)" }), 1);
+    const msg = nominationMessage(nom("a", "Chrono Trigger", { infoUrl: "javascript:alert(1)" }), 1);
     expect(msg).toContain("nominated **Chrono Trigger** (SNES, 1995)");
   });
 
   it("leaves out a missing year and pitch", () => {
-    const msg = nominationMessage("2026-11", nom("a", "Homebrew", { year: null }), 1);
+    const msg = nominationMessage(nom("a", "Homebrew", { year: null }), 1);
     expect(msg).toContain("**Homebrew** (SNES) for");
     expect(msg).not.toContain("\n> ");
     expect(msg).toContain("1 nomination so far");
@@ -72,27 +72,35 @@ describe("game of the month messages", () => {
 
   it("says when voting closes", () => {
     const cycle = gotmCycle(new Date("2026-10-14T17:30:00-07:00"));
-    expect(votingOpenMessage(cycle, 4)).toContain("Rank the 4 nominations by 7:45 PM");
+    const msg = votingOpenMessage(cycle, 4);
+    expect(msg).toContain("🗳️ Voting is open for the next game of the month!");
+    expect(msg).toContain("Rank the 4 nominations by 7:45 PM");
   });
 
-  it("names the winner with the deciding round", () => {
+  it("names the winner with the deciding round, and says when to play it", () => {
     const noms = [nom("a", "Chrono Trigger"), nom("b", "EarthBound", { nominator: "Bo" }), nom("c", "Super Metroid")];
     const { result } = gotmResults(noms, [["b"], ["b"], ["a", "b"], ["c", "a"], ["a"]]);
     const msg = winnerMessage("2026-11", noms.find((n) => n.id === result.winner)!, result);
-    expect(msg).toContain("🏆 November's game of the month is **Chrono Trigger** (SNES, 1995), nominated by Ana!");
+    expect(msg).toContain("🏆 The new game of the month is **Chrono Trigger** (SNES, 1995), nominated by Ana!");
+    expect(msg).toContain("Start playing now, we'll talk about it at the Nov 18 meetup.");
     expect(msg).toContain("It won with 3 of 5 ballots after 2 rounds");
   });
 });
 
 describe("finishedMessage", () => {
   it("cheers a finish, escaping the name", () => {
-    const msg = finishedMessage("2026-10", "*Ana*", "A Link to the Past", { via: "honor", mastered: false, hardcore: false }, 1);
-    expect(msg).toContain("🏁 **\\*Ana\\*** finished **A Link to the Past**, October's game of the month!");
+    const msg = finishedMessage(true, "*Ana*", "A Link to the Past", { via: "honor", mastered: false, hardcore: false }, 1);
+    expect(msg).toContain("🏁 **\\*Ana\\*** finished **A Link to the Past**, the game of the month!");
     expect(msg).toContain("1 member has finished it so far");
   });
 
+  it("says so when the game is an older pick", () => {
+    const msg = finishedMessage(false, "Ana", "A Link to the Past", { via: "honor", mastered: false, hardcore: false }, 4);
+    expect(msg).toContain("**Ana** finished **A Link to the Past**, a past game of the month!");
+  });
+
   it("says how RetroAchievements saw it", () => {
-    const msg = finishedMessage("2026-10", "Bo", "A Link to the Past", { via: "ra", mastered: true, hardcore: true }, 3);
+    const msg = finishedMessage(true, "Bo", "A Link to the Past", { via: "ra", mastered: true, hardcore: true }, 3);
     expect(msg).toContain("(mastered on RetroAchievements in hardcore)!");
     expect(msg).toContain("3 members have finished it so far");
   });

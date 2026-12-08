@@ -1,6 +1,6 @@
 import type { Ballot, BallotInput } from "./ballot";
 import { nameKey } from "./ballot";
-import { monthName, type Cycle, type Nomination } from "./gotm";
+import { meetupDay, type Cycle, type Nomination } from "./gotm";
 import type { IrvResult } from "./irv";
 import { webUrl } from "./links";
 import { TZ } from "./meeting";
@@ -95,8 +95,8 @@ function gameLine(n: Nomination) {
   return `**${title}** (${plain([n.platform, n.year].filter(Boolean).join(", "))})`;
 }
 
-export function nominationMessage(cycleKey: string, n: Nomination, total: number) {
-  const lines = [`🎮 **${plain(n.nominator)}** nominated ${gameLine(n)} for ${monthName(cycleKey)}'s game of the month`];
+export function nominationMessage(n: Nomination, total: number) {
+  const lines = [`🎮 **${plain(n.nominator)}** nominated ${gameLine(n)} for the next game of the month`];
   if (n.pitch) lines.push(`> ${plain(n.pitch.replace(/\s+/g, " "))}`);
   lines.push("", `${total} nomination${total === 1 ? "" : "s"} so far: <${GOTM_URL}>`);
   return lines.join("\n");
@@ -105,7 +105,7 @@ export function nominationMessage(cycleKey: string, n: Nomination, total: number
 export function votingOpenMessage(cycle: Cycle, nominations: number) {
   const closes = cycle.closesAt.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
   return [
-    `🗳️ Voting is open for ${monthName(cycle.key)}'s game of the month!`,
+    `🗳️ Voting is open for the next game of the month!`,
     `Rank the ${nominations} nomination${nominations === 1 ? "" : "s"} by ${closes}. Results update live, and we'll reveal the winner together at the meetup.`,
     `<${GOTM_URL}>`,
   ].join("\n");
@@ -116,17 +116,20 @@ export function winnerMessage(cycleKey: string, winner: Nomination, result: IrvR
   const counted = result.ballots - last.exhausted;
   const rounds = result.rounds.length > 1 ? `after ${result.rounds.length} rounds` : "in the first round";
   return [
-    `🏆 ${monthName(cycleKey)}'s game of the month is ${gameLine(winner)}, nominated by ${plain(winner.nominator)}!`,
+    `🏆 The new game of the month is ${gameLine(winner)}, nominated by ${plain(winner.nominator)}!`,
+    // A game named for a month reads as "wait until then", so say when to play it instead.
+    `Start playing now, we'll talk about it at the ${meetupDay(cycleKey)} meetup.`,
     `It won with ${last.tallies[winner.id]} of ${counted} ballots ${rounds}. Round by round: <${GOTM_URL}>`,
   ].join("\n");
 }
 
 export type FinishNote = { via: "honor" | "ra"; mastered: boolean; hardcore: boolean };
 
-export function finishedMessage(month: string, name: string, title: string, f: FinishNote, count: number) {
+/** `current` is whether the game is the one being played now. Older picks can still be finished. */
+export function finishedMessage(current: boolean, name: string, title: string, f: FinishNote, count: number) {
   const how = f.via === "ra" ? ` (${f.mastered ? "mastered" : "beaten"} on RetroAchievements${f.hardcore ? " in hardcore" : ""})` : "";
   return [
-    `🏁 **${plain(name)}** finished **${plain(title)}**, ${monthName(month)}'s game of the month${how}!`,
+    `🏁 **${plain(name)}** finished **${plain(title)}**, ${current ? "the" : "a past"} game of the month${how}!`,
     `${count} ${count === 1 ? "member has" : "members have"} finished it so far: <${LEADERBOARD_URL}>`,
   ].join("\n");
 }

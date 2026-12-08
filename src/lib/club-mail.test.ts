@@ -16,9 +16,9 @@ describe("reminderMail", () => {
     const mail = reminderMail({ ...base, game: { title: "Super Metroid", platform: "SNES" }, nominations: 4 });
     expect(mail.subject).toBe("Sac Retro Game Club meets Wednesday, December 16");
     expect(mail.paragraphs[0]).toContain("Wednesday, December 16, from 6 PM to 8:30 PM at Arcade Library (");
-    expect(mail.paragraphs[1]).toBe("We'll be talking about Super Metroid (SNES), December's game of the month.");
+    expect(mail.paragraphs[1]).toBe("We'll be talking about Super Metroid (SNES), the current game of the month.");
     expect(mail.paragraphs[2]).toBe(
-      "We'll also pick January's game together. There are 4 nominations so far, and you can add yours until voting opens at 3 PM that day.",
+      "We'll also pick the next game together. There are 4 nominations so far, and you can add yours until voting opens at 3 PM that day.",
     );
     expect(mail.links[0].url).toBe("https://sacretrogame.club/");
   });
@@ -34,7 +34,7 @@ describe("reminderMail", () => {
 describe("votingMail", () => {
   it("says when voting closes", () => {
     const mail = votingMail(gotmCycle(new Date("2026-12-16T17:30:00-08:00")), 4);
-    expect(mail.subject).toBe("Voting is open for January's game of the month");
+    expect(mail.subject).toBe("Voting is open for the next game of the month");
     expect(mail.paragraphs[0]).toContain("Rank the 4 nominations by 8:15 PM.");
   });
 });
@@ -44,23 +44,23 @@ describe("winnerMail", () => {
     const noms = [nom("a", "Chrono Trigger"), nom("b", "EarthBound", { nominator: "Bo" }), nom("c", "Super Metroid")];
     const { result } = gotmResults(noms, [["b"], ["b"], ["a", "b"], ["c", "a"], ["a"]]);
     const mail = winnerMail("2027-01", noms[0], result);
-    expect(mail.subject).toBe("January's game of the month is Chrono Trigger");
+    expect(mail.subject).toBe("The new game of the month is Chrono Trigger");
     expect(mail.paragraphs[0]).toBe(
-      "Chrono Trigger (SNES, 1995), nominated by Ana, won the club vote at the December meetup with 3 of 5 ballots after 2 rounds.",
+      "Chrono Trigger (SNES, 1995), nominated by Ana, won the club vote at the Dec 16 meetup with 3 of 5 ballots after 2 rounds.",
     );
-    expect(mail.paragraphs[1]).toContain("We'll talk about it at the January meetup.");
+    expect(mail.paragraphs[1]).toContain("Start playing now, we'll talk about it at the Jan 20 meetup.");
     expect(mail.links).toHaveLength(1);
   });
 
   it("leaves out the count when there is no result to go with it", () => {
     const mail = winnerMail("2027-01", nom("a", "Chrono Trigger"), null);
-    expect(mail.paragraphs[0]).toBe("Chrono Trigger (SNES, 1995), nominated by Ana, won the club vote at the December meetup.");
+    expect(mail.paragraphs[0]).toBe("Chrono Trigger (SNES, 1995), nominated by Ana, won the club vote at the Dec 16 meetup.");
   });
 
   it("links the game's info page only when it is a plain web link, and keeps the subject on one line", () => {
     const { result } = gotmResults([nom("a", "x")], [["a"]]);
     const linked = winnerMail("2027-01", nom("a", "Chrono\nTrigger", { infoUrl: "https://en.wikipedia.org/wiki/Chrono_Trigger" }), result);
-    expect(linked.subject).toBe("January's game of the month is Chrono Trigger");
+    expect(linked.subject).toBe("The new game of the month is Chrono Trigger");
     expect(linked.links[1]).toEqual({ label: "Read about the game", url: "https://en.wikipedia.org/wiki/Chrono_Trigger" });
     expect(winnerMail("2027-01", nom("a", "x", { infoUrl: "javascript:alert(1)" }), result).links).toHaveLength(1);
   });

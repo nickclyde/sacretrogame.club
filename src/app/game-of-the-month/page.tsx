@@ -10,7 +10,7 @@ import { isBoxArt } from "@/data/games";
 import { NOMINATIONS_PER_PERSON } from "@/data/gotm";
 import { getUser } from "@/lib/auth/session";
 import { pickForMonth } from "@/lib/game-picks";
-import { gotmResults, monthName, previousKey, type Cover, type Nomination } from "@/lib/gotm";
+import { gotmResults, meetupDay, previousKey, type Cover, type Nomination } from "@/lib/gotm";
 import { syncCycle } from "@/lib/gotm-announce";
 import { currentCycle, getGameBallot, listGameBallots, listNominations } from "@/lib/gotm-db";
 import { TZ } from "@/lib/meeting";
@@ -39,7 +39,6 @@ export default async function GameOfTheMonth() {
     pickForMonth(previousKey(cycle.key)),
     user ? getGameBallot(cycle.key, user.id) : null,
   ]);
-  const month = monthName(cycle.key);
   const { result, labels } = gotmResults(nominations, ballots.map((b) => b.ranking));
   const winner = nominations.find((n) => n.id === result.winner);
   const mine = user ? nominations.filter((n) => n.userId === user.id).length : 0;
@@ -74,7 +73,7 @@ export default async function GameOfTheMonth() {
             />
           )}
           <div className="min-w-0">
-            <p className="text-muted">Playing now for the {monthName(previousKey(cycle.key))} meetup</p>
+            <p className="text-muted">Now playing, through the {meetupDay(previousKey(cycle.key))} meetup</p>
             <p className="font-pixel text-2xl leading-tight">{nowPlaying.title}</p>
             <p className="text-sm text-purple">{nowPlaying.platform}</p>
             <p className="mt-4">
@@ -100,15 +99,18 @@ export default async function GameOfTheMonth() {
               />
             )}
             <h2 className="font-pixel text-3xl leading-tight sm:text-4xl">
-              {month}&apos;s game is <span className="text-purple">{winner.title}</span>
+              The new game is <span className="text-purple">{winner.title}</span>
             </h2>
             <p className="mt-3">
               {winner.platform}, nominated by {winner.nominator}. Chosen by {ballots.length} ballot{ballots.length === 1 ? "" : "s"}.
             </p>
+            <p className="mt-3">
+              Start playing now, we&apos;ll talk about it at the <strong>{meetupDay(cycle.key)}</strong> meetup.
+            </p>
           </>
         ) : (
           <>
-            <h2 className="font-pixel text-3xl leading-tight sm:text-4xl">Pick {month}&apos;s game</h2>
+            <h2 className="font-pixel text-3xl leading-tight sm:text-4xl">Pick the next game</h2>
             <p className="mt-3 max-w-[60ch]">
               {cycle.phase === "nominating" ? (
                 <>
