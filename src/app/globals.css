@@ -45,6 +45,9 @@
 body {
   background: var(--shell);
   color: var(--ink);
+  /* Pixelify Sans joins "fi" and "fl" into one glyph that reads as a capital A ("final" turns
+     into "Anal"), so ligatures are off everywhere. */
+  font-variant-ligatures: no-common-ligatures;
 }
 
 /* Yellow is the same in both themes, so whatever sits on it keeps dark ink. */
