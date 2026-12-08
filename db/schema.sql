@@ -99,6 +99,11 @@ alter table users add column if not exists ra_synced_at timestamptz;
 -- RetroAchievements game ids (a JSON array) whose awards count for this month's game.
 alter table gotm_cycles add column if not exists ra_game_ids jsonb;
 
+-- A host's notes on the ways to play this month's game, written like a Discord post. Sent with the winner email.
+alter table gotm_cycles add column if not exists how_to_play text;
+-- A draft of that guide handed in by a host's script, for a host to check and save. Never sent as it is.
+alter table gotm_cycles add column if not exists how_to_play_draft text;
+
 -- Who finished each month's game, on the honor system or through RetroAchievements.
 create table if not exists completions (
   month        text not null, -- Same keys as GAME_PICKS and gotm_cycles.

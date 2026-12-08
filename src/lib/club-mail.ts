@@ -1,5 +1,6 @@
 import { fullAddress, type Library } from "@/data/libraries";
 import { monthName, previousKey, type Cycle, type Nomination } from "./gotm";
+import { blocksHtml, blocksText, escapeHtml, plainParagraph, type Block, type Span } from "./guide";
 import type { IrvResult } from "./irv";
 import { webUrl } from "./links";
 import { TZ } from "./meeting";
@@ -10,6 +11,15 @@ export type Mail = {
   paragraphs: string[];
   /** The first link is shown as a button. */
   links: { label: string; url: string }[];
+  /** Longer reading, below the links. */
+  sections?: Section[];
+};
+
+export type Section = {
+  heading?: string;
+  blocks: Block[];
+  /** Small print under the section, such as where it was quoted from. */
+  note?: Span[];
 };
 
 /** Emailed links always point at the public site, whichever deployment sends them. */
@@ -67,8 +77,17 @@ export function votingMail(cycle: Pick<Cycle, "key" | "closesAt">, nominations: 
   };
 }
 
-/** Sent the day after the meetup that picked the game. Without a result, the vote count is left out. */
-export function winnerMail(cycleKey: string, winner: Nomination, result: IrvResult | null): Mail {
+/**
+ * Sent after the meetup that picked the game. Without a result, the vote count is left out.
+ * `intro` is the opening of the game's Wikipedia article, and `guide` is a host's notes on the
+ * ways to play it; each gets a section of its own when there is one.
+ */
+export function winnerMail(
+  cycleKey: string,
+  winner: Nomination,
+  result: IrvResult | null,
+  more: { intro?: string[]; guide?: Block[] } = {},
+): Mail {
   const month = monthName(cycleKey);
   const title = oneLine(winner.title);
   let how = "";
@@ -78,31 +97,62 @@ export function winnerMail(cycleKey: string, winner: Nomination, result: IrvResu
     how = ` with ${last.tallies[winner.id]} of ${result.ballots - last.exhausted} ballots ${rounds}`;
   }
   const about = winner.infoUrl && webUrl(winner.infoUrl);
+  const intro = about && more.intro?.length ? more.intro : null;
+  const guide = more.guide?.length ? more.guide : null;
+
+  const sections: Section[] = [];
+  if (about && intro) {
+    sections.push({
+      heading: "About the game",
+      blocks: intro.map(plainParagraph),
+      // Wikipedia's text is free to quote with credit and a link to its license.
+      note: [
+        { text: "From " },
+        { text: "Wikipedia", url: about },
+        { text: ", under " },
+        { text: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
+        { text: "." },
+      ],
+    });
+  }
+  // A guide that opens with its own heading doesn't need a second one.
+  if (guide) sections.push({ heading: guide[0].kind === "heading" ? undefined : "How to play", blocks: guide });
+
   return {
     subject: `${month}'s game of the month is ${title}`,
     paragraphs: [
       `${title} (${[winner.platform, winner.year].filter(Boolean).join(", ")}), nominated by ${oneLine(winner.nominator)}, won the club vote at the ${monthName(previousKey(cycleKey))} meetup${how}.`,
-      `We'll talk about it at the ${month} meetup. Any way of playing is encouraged, so play however makes it the most fun.`,
+      `We'll talk about it at the ${month} meetup. Any way of playing is encouraged, so play however makes it the most fun.` +
+        (guide ? " Some of the ways to play are below." : ""),
     ],
     links: [
-      { label: "See how the vote went", url: siteUrl("/game-of-the-month") },
-      ...(about ? [{ label: "Read about the game", url: about }] : []),
+      // By the day after, the game of the month page has moved on to the next vote. The homepage shows the game.
+      { label: "See the game", url: siteUrl("/") },
+      // The quoted introduction links to the article itself.
+      ...(about && !intro ? [{ label: "Read about the game", url: about }] : []),
     ],
+    sections,
   };
 }
-
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 const FOOTER = "You're getting this because you turned on club emails at sacretrogame.club.";
 
 /** The text and HTML bodies of an announcement, ending with the reader's own unsubscribe link. */
 export function renderMail(mail: Mail, unsubscribeUrl: string): { subject: string; text: string; html: string } {
+  // Each section as blocks, heading first, with its small print kept apart.
+  const sections = (mail.sections ?? []).map((s) => ({
+    blocks: [...(s.heading ? [{ kind: "heading" as const, spans: [{ text: s.heading }] }] : []), ...s.blocks],
+    note: s.note ? [{ kind: "paragraph" as const, lines: [s.note] }] : null,
+  }));
+
   const text = [
     ...mail.paragraphs,
     mail.links.map((l) => `${l.label}: ${l.url}`).join("\n"),
+    ...sections.flatMap((s) => [blocksText(s.blocks), s.note && blocksText(s.note)]),
     `--\n${FOOTER}\nUnsubscribe: ${unsubscribeUrl}`,
-  ].join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   const [button, ...more] = mail.links;
   const html = [
@@ -113,6 +163,10 @@ export function renderMail(mail: Mail, unsubscribeUrl: string): { subject: strin
     button &&
       `<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:10px 18px;border:3px solid #2a2340;background:#f2b90f;color:#2a2340;font-weight:bold;text-decoration:none">${escapeHtml(button.label)}</a></p>`,
     ...more.map((l) => `<p style="margin:0 0 16px"><a href="${escapeHtml(l.url)}" style="color:#4f3fa0">${escapeHtml(l.label)}</a></p>`),
+    ...sections.flatMap((s) => [
+      blocksHtml(s.blocks),
+      s.note && `<div style="font-size:13px;color:#625a7c">${blocksHtml(s.note)}</div>`,
+    ]),
     `<p style="margin:32px 0 0;font-size:13px;color:#625a7c">${escapeHtml(FOOTER)} <a href="${escapeHtml(unsubscribeUrl)}" style="color:#625a7c">Unsubscribe</a></p>`,
     `</div></body></html>`,
   ]

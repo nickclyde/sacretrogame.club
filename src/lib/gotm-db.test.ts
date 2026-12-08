@@ -7,11 +7,13 @@ import {
   claimAnnouncement,
   currentCycle,
   getGameBallot,
+  getHowToPlay,
   listGameBallots,
   listNominations,
   removeNomination,
   resetVoteTimes,
   saveGameBallot,
+  setHowToPlay,
   setVoteTimes,
   storedWinner,
   type NewNomination,
@@ -114,5 +116,25 @@ describe("announcements", () => {
     expect((await storedWinner(KEY)).winner?.title).toBe("Chrono Trigger");
     await resetVoteTimes(KEY);
     expect(await storedWinner(KEY)).toEqual({ settled: false, winner: null });
+  });
+});
+
+describe("how to play guide", () => {
+  beforeEach(() => resetDevDb());
+
+  it("is saved for a settled month, trimmed, and cleared by an empty one", async () => {
+    await claimAnnouncement("2027-01", "winner", null);
+    expect(await getHowToPlay("2027-01")).toBeNull();
+    await setHowToPlay("2027-01", "\n- SNES\n");
+    expect(await getHowToPlay("2027-01")).toBe("- SNES");
+    await setHowToPlay("2027-01", "  ");
+    expect(await getHowToPlay("2027-01")).toBeNull();
+  });
+
+  it("goes when a host resets the vote, along with the winner it was written for", async () => {
+    await claimAnnouncement("2027-01", "winner", null);
+    await setHowToPlay("2027-01", "- SNES");
+    await resetVoteTimes("2027-01");
+    expect(await getHowToPlay("2027-01")).toBeNull();
   });
 });

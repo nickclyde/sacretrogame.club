@@ -27,9 +27,17 @@ vote winner come from Wikidata, and hosts can change them on their account page.
 
 Members who would rather not follow the Discord can turn on club emails on their
 account page: a reminder a week before each meetup, a note when game of the
-month voting opens, and the winner the day after the meetup. Every email has an
-unsubscribe link that works without signing in. The timing and the daily
-sending cap are in `src/data/emails.ts`.
+month voting opens, and the winner soon after the meetup. The winner email
+quotes the opening of the game's Wikipedia article and carries a host's guide to
+the ways to play it. Hosts write the guide on their account page the way they
+would a Discord post, and can preview the email there. The email goes out the
+morning after the meetup once a guide is saved, or without one two days later.
+A host can also have a script of their own hand in a first draft through
+`/api/gotm/guide-draft`. A draft is never sent: it fills the box on the account
+page, the hosts listed in `ADMIN_EMAILS` get a note, and it only goes out once
+a host saves it.
+Every email has an unsubscribe link that works without signing in. The timing
+and the daily sending cap are in `src/data/emails.ts`.
 
 ## Develop
 
@@ -59,6 +67,7 @@ emails are printed to the server log instead of sent.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth client. Redirect URI: `<SITE_URL>/api/auth/google/callback` |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sends sign-in links. `EMAIL_FROM` defaults to `Sac Retro Game Club <login@sacretrogame.club>` |
 | `EMAIL_ANNOUNCE_FROM` | Optional. Sender of club emails. Defaults to `Sac Retro Game Club <admin@sacretrogame.club>` |
+| `GUIDE_DRAFT_TOKEN` | Optional. A long random string. A script that shows it can ask which game needs a "how to play" guide and hand in a draft for a host to review |
 | `DISCORD_GOTM_WEBHOOK_URL` | Optional. Channel webhook for new nominations, voting opening, and the winner |
 | `ADMIN_DISCORD_IDS`, `ADMIN_EMAILS` | Comma separated. Hosts who can open or close the game vote early and remove nominations |
 | `RA_API_KEY` | Optional. RetroAchievements web API key (from any RA account's settings). Without it, linking RetroAchievements is hidden and only the honor system box works |

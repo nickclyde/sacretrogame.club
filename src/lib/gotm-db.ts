@@ -27,8 +27,38 @@ export async function resetVoteTimes(key: string) {
   await sql`
     update gotm_cycles
     set vote_opens_at = null, vote_closes_at = null, opened_announced_at = null, winner_announced_at = null,
-        winner_nomination_id = null, ra_game_ids = null
+        winner_nomination_id = null, ra_game_ids = null, how_to_play = null, how_to_play_draft = null
     where key = ${key}`;
+}
+
+/** A host's "how to play" guide for a month's game, if one was saved. */
+export async function getHowToPlay(key: string): Promise<string | null> {
+  const [row] = await sql<{ how_to_play: string | null }>`select how_to_play from gotm_cycles where key = ${key}`;
+  return row?.how_to_play ?? null;
+}
+
+/** Where a month's guide stands: the one a host saved, and a draft a host's script handed in. */
+export async function getGuideState(key: string): Promise<{ saved: string | null; draft: string | null; raGameIds: number[] }> {
+  const [row] = await sql<{ how_to_play: string | null; how_to_play_draft: string | null; ra_game_ids: number[] | null }>`
+    select how_to_play, how_to_play_draft, ra_game_ids from gotm_cycles where key = ${key}`;
+  return { saved: row?.how_to_play ?? null, draft: row?.how_to_play_draft ?? null, raGameIds: row?.ra_game_ids ?? [] };
+}
+
+/**
+ * Keeps a draft guide for a host to review. Only the first one for a month is kept, and none
+ * once a host has saved a guide. Returns whether this one was.
+ */
+export async function saveHowToPlayDraft(key: string, text: string): Promise<boolean> {
+  const rows = await sql`
+    update gotm_cycles set how_to_play_draft = ${text.trim()}
+    where key = ${key} and how_to_play_draft is null and how_to_play is null
+    returning key`;
+  return rows.length > 0;
+}
+
+/** Saves the guide for a month whose vote has been settled. An empty guide clears it. */
+export async function setHowToPlay(key: string, text: string) {
+  await sql`update gotm_cycles set how_to_play = ${text.trim() || null} where key = ${key}`;
 }
 
 /**

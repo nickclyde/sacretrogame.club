@@ -3,7 +3,7 @@ import { EMAIL_HOURS, WINNER_DAYS_AFTER } from "@/data/emails";
 import { signInWith } from "./auth/users";
 import { resetDevDb } from "./db";
 import { gotmCycle, meetupIn } from "./gotm";
-import { addNomination, claimAnnouncement, saveGameBallot } from "./gotm-db";
+import { addNomination, claimAnnouncement, saveGameBallot, setHowToPlay } from "./gotm-db";
 import { reminderDue, sendDueMailLater, winnerDue } from "./mail-schedule";
 import { pacificDay } from "./meeting";
 import { setSubscribed } from "./subscribers";
@@ -46,13 +46,20 @@ describe("reminderDue", () => {
 });
 
 describe("winnerDue", () => {
-  const due = (iso: string) => winnerDue(meetupIn("2026-12"), new Date(iso));
+  const due = (iso: string, hasGuide = true) => winnerDue(meetupIn("2026-12"), hasGuide, new Date(iso));
 
-  it("starts the morning after the meetup", () => {
+  it("starts the morning after the meetup when a guide is ready", () => {
     expect(due("2026-12-16T20:45:00-08:00")).toBe(false);
     expect(due("2026-12-17T08:59:00-08:00")).toBe(false);
     expect(due("2026-12-17T09:00:00-08:00")).toBe(true);
     expect(due("2026-12-17T20:00:00-08:00")).toBe(false);
+  });
+
+  it("waits two more days for a guide, then goes without one", () => {
+    expect(due("2026-12-17T09:00:00-08:00", false)).toBe(false);
+    expect(due("2026-12-18T19:00:00-08:00", false)).toBe(false);
+    expect(due("2026-12-19T08:59:00-08:00", false)).toBe(false);
+    expect(due("2026-12-19T09:00:00-08:00", false)).toBe(true);
   });
 
   it("comes due on a different UTC day than voting opens, so the two emails never share Resend's daily allowance", () => {
@@ -61,14 +68,15 @@ describe("winnerDue", () => {
     for (const iso of ["2026-12-10T12:00:00-08:00", "2026-07-01T12:00:00-07:00"]) {
       const cycle = gotmCycle(new Date(iso));
       const first = pacificDay(cycle.meeting.end, WINNER_DAYS_AFTER, EMAIL_HOURS.from);
-      expect(winnerDue(cycle.meeting, first)).toBe(true);
+      expect(winnerDue(cycle.meeting, true, first)).toBe(true);
       expect(utcDay(first)).not.toBe(utcDay(cycle.opensAt));
     }
   });
 
-  it("gives up after a few days", () => {
-    expect(due("2026-12-19T19:00:00-08:00")).toBe(true);
-    expect(due("2026-12-20T10:00:00-08:00")).toBe(false);
+  it("gives up after a week", () => {
+    expect(due("2026-12-22T19:00:00-08:00")).toBe(true);
+    expect(due("2026-12-22T19:00:00-08:00", false)).toBe(true);
+    expect(due("2026-12-23T10:00:00-08:00")).toBe(false);
   });
 });
 
@@ -115,15 +123,20 @@ describe("sendDueMailLater", () => {
     expect(sent()[0].text).toContain("We'll also pick January's game together. Nobody has nominated a game yet");
   });
 
-  it("emails the winner the day after the meetup that picked it, and only once", async () => {
+  /** The December meetup picked Chrono Trigger for January and told Discord. */
+  async function pickWinner() {
     const ana = await subscriber();
     const r = await addNomination("2027-01", ana, {
       wikidataId: null, title: "Chrono Trigger", platform: "SNES", year: 1995, cover: null, infoUrl: null, pitch: null,
     });
     if (!("nomination" in r)) throw new Error("nomination failed");
     await saveGameBallot("2027-01", ana, [r.nomination.id]);
-    // The meetup settled the vote and told Discord.
     await claimAnnouncement("2027-01", "winner", r.nomination.id);
+  }
+
+  it("emails the winner with the host's guide from the day after the meetup, and only once", async () => {
+    await pickWinner();
+    await setHowToPlay("2027-01", "**SNES**: the game as it shipped.\n- Steam: <https://store.steampowered.com/app/613830>");
 
     await visit("2026-12-16T20:45:00-08:00");
     expect(sent()).toHaveLength(0);
@@ -133,6 +146,29 @@ describe("sendDueMailLater", () => {
     expect(sent()).toHaveLength(1);
     expect(sent()[0].subject).toBe("January's game of the month is Chrono Trigger");
     expect(sent()[0].text).toContain("won the club vote at the December meetup with 1 of 1 ballots in the first round.");
+    expect(sent()[0].text).toContain("How to play\n\nSNES: the game as it shipped.\n\n- Steam: https://store.steampowered.com/app/613830");
+  });
+
+  it("holds the winner for a guide, sends as soon as one is saved, and goes without one in the end", async () => {
+    await pickWinner();
+    await visit("2026-12-17T09:30:00-08:00");
+    await visit("2026-12-18T15:00:00-08:00");
+    expect(sent()).toHaveLength(0);
+
+    await setHowToPlay("2027-01", "- SNES");
+    await visit("2026-12-18T15:05:00-08:00");
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].text).toContain("How to play\n\n- SNES");
+
+    // Another month, with no guide written.
+    resetDevDb();
+    fetchMock.mockClear();
+    await pickWinner();
+    await visit("2026-12-18T15:00:00-08:00");
+    expect(sent()).toHaveLength(0);
+    await visit("2026-12-19T09:30:00-08:00");
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].text).not.toContain("How to play");
   });
 
   it("sends no winner email when the vote had no winner", async () => {

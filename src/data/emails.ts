@@ -4,10 +4,15 @@
 /** The meetup reminder goes out this many days before the meetup. */
 export const REMINDER_DAYS_BEFORE = 7;
 
-/** The game of the month winner goes out this many days after the meetup that picked it. */
+/**
+ * The game of the month winner goes out this many days after the meetup that picked it, as long
+ * as a host has saved a "how to play" guide to send with it.
+ */
 export const WINNER_DAYS_AFTER = 1;
+/** With no guide by this many days after the meetup, the winner goes out without one. */
+export const WINNER_WITHOUT_GUIDE_DAYS_AFTER = 3;
 /** If nobody loads the site for this many days after the meetup, the winner email is dropped as old news. */
-export const WINNER_GIVE_UP_DAYS_AFTER = 4;
+export const WINNER_GIVE_UP_DAYS_AFTER = 7;
 
 /** Those two only go out between these Pacific hours, so nobody's phone buzzes at night. */
 export const EMAIL_HOURS = { from: 9, until: 20 };

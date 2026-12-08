@@ -2,17 +2,20 @@ import { z } from "zod";
 import { sameOrigin } from "@/lib/auth/http";
 import { getUser } from "@/lib/auth/session";
 import { finishMonths } from "@/lib/finishers";
-import { currentCycle, resetVoteTimes, setRaGameIds, setVoteTimes } from "@/lib/gotm-db";
+import { currentCycle, resetVoteTimes, setHowToPlay, setRaGameIds, setVoteTimes, storedWinner } from "@/lib/gotm-db";
+import { GUIDE_MAX_LENGTH } from "@/lib/guide";
 import { parseRaGameIds } from "@/lib/retroachievements";
 
 const body = z.discriminatedUnion("action", [
   z.object({ action: z.enum(["open-now", "close-now", "reset"]) }),
   z.object({ action: z.literal("ra-games"), month: z.string(), games: z.string().max(500) }),
+  z.object({ action: z.literal("how-to-play"), month: z.string(), text: z.string().max(GUIDE_MAX_LENGTH) }),
 ]);
 
 /**
- * Lets a host open or close the vote by hand during the meetup, or go back to the schedule, and
- * pick which RetroAchievements sets count toward a month's leaderboard.
+ * Lets a host open or close the vote by hand during the meetup, or go back to the schedule,
+ * pick which RetroAchievements sets count toward a month's leaderboard, and save the "how to
+ * play" guide that goes out with the winner email.
  */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return Response.json({ error: "Bad origin" }, { status: 403 });
@@ -29,6 +32,13 @@ export async function POST(request: Request) {
     const ids = parseRaGameIds(games);
     if (!ids) return Response.json({ error: "Use RetroAchievements game numbers or links, separated by commas." }, { status: 400 });
     await setRaGameIds(month, ids);
+    return Response.json({ ok: true });
+  }
+
+  if (parsed.data.action === "how-to-play") {
+    const { month, text } = parsed.data;
+    if (!(await storedWinner(month)).winner) return Response.json({ error: "That month has no vote winner." }, { status: 404 });
+    await setHowToPlay(month, text);
     return Response.json({ ok: true });
   }
 

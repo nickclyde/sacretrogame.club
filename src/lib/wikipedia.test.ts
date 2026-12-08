@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { wikipediaArticle, wikipediaCover } from "./wikipedia";
+import { trimIntro, wikipediaArticle, wikipediaCover, wikipediaIntro } from "./wikipedia";
 
 describe("wikipediaArticle", () => {
   it("reads the language and title, including mobile links", () => {
@@ -56,5 +56,44 @@ describe("wikipediaCover", () => {
     expect(await wikipediaCover("https://en.wikipedia.org/wiki/X")).toBeNull();
     expect(await wikipediaCover("https://example.com/wiki/X")).toBeNull();
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("trimIntro", () => {
+  it("keeps the opening paragraphs that fit", () => {
+    expect(trimIntro("One.\nTwo two.\n\nThree three three.", 12)).toEqual(["One.", "Two two."]);
+    expect(trimIntro("One.\nTwo.", 100)).toEqual(["One.", "Two."]);
+    expect(trimIntro("")).toEqual([]);
+  });
+
+  it("cuts a long first paragraph back to whole sentences", () => {
+    expect(trimIntro("First one. Second one. Third one is long.", 25)).toEqual(["First one. Second one."]);
+    expect(trimIntro("No full stop anywhere in this long line", 10)).toEqual([]);
+  });
+});
+
+describe("wikipediaIntro", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("asks Wikipedia for the plain introduction of the linked article", async () => {
+    const fetch = vi.fn<(url: string) => Promise<Response>>(async () =>
+      Response.json({ query: { pages: [{ extract: "Chrono Trigger is a 1995 game.\nIt did well." }] } }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    expect(await wikipediaIntro("https://en.wikipedia.org/wiki/Chrono_Trigger")).toEqual(["Chrono Trigger is a 1995 game.", "It did well."]);
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.origin + url.pathname).toBe("https://en.wikipedia.org/w/api.php");
+    expect(url.searchParams.get("titles")).toBe("Chrono_Trigger");
+    expect(url.searchParams.get("exintro")).toBe("1");
+  });
+
+  it("gives nothing for other sites, missing pages, or when Wikipedia is down", async () => {
+    const fetch = vi.fn<(url: string) => Promise<Response>>(async () => Response.json({ query: { pages: [{ missing: true }] } }));
+    vi.stubGlobal("fetch", fetch);
+    expect(await wikipediaIntro("https://www.mobygames.com/game/4501")).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(await wikipediaIntro("https://en.wikipedia.org/wiki/Nope")).toEqual([]);
+    fetch.mockRejectedValueOnce(new Error("down"));
+    expect(await wikipediaIntro("https://en.wikipedia.org/wiki/Chrono_Trigger")).toEqual([]);
   });
 });

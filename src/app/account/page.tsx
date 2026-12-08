@@ -5,11 +5,15 @@ import { oauthConfigured } from "@/lib/auth/oauth";
 import { getUser } from "@/lib/auth/session";
 import { safeNext } from "@/lib/auth/tokens";
 import { getIdentities, type Provider } from "@/lib/auth/users";
+import { HowToPlayForm } from "@/components/HowToPlayForm";
 import { RaGamesForm } from "@/components/RaGamesForm";
-import { finishMonths, getRaAccount } from "@/lib/finishers";
+import { finishMonths, getRaAccount, playingMonth } from "@/lib/finishers";
 import { monthName } from "@/lib/gotm";
+import { getGuideState, storedWinner } from "@/lib/gotm-db";
+import { winnerMailTimes } from "@/lib/mail-schedule";
+import { TZ } from "@/lib/meeting";
 import { raConfigured, raGameIdFromUrl, raProfileUrl } from "@/lib/retroachievements";
-import { getEmailSettings } from "@/lib/subscribers";
+import { countSent, getEmailSettings } from "@/lib/subscribers";
 
 export const metadata = { title: "Account | Sac Retro Game Club" };
 
@@ -35,6 +39,26 @@ const MESSAGES: Record<string, { text: string; error?: boolean }> = {
   "ra-busy": { text: "That's a lot of checks. Try again in a few minutes.", error: true },
 };
 
+/** For hosts: the game picked at the last meetup, its "how to play" guide, and where its winner email stands. */
+async function winnerGuide() {
+  const month = playingMonth();
+  const { winner } = await storedWinner(month);
+  if (!winner) return null;
+  const [guide, sent] = await Promise.all([getGuideState(month), countSent(`winner:${month}:`)]);
+  const times = winnerMailTimes(month);
+  const day = (d: Date) => d.toLocaleDateString("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric" });
+  const status =
+    // A draft handed in by a host's script fills the box until a host saves a guide.
+    (guide.draft && !guide.saved ? "This is a draft and has not been saved, so it isn't going out yet. Check it, then save. " : "") +
+    (sent
+      ? `The winner email has gone to ${sent} ${sent === 1 ? "member" : "members"}. Changes only reach members who get it later.`
+      : new Date() >= times.givenUp
+        ? "The winner email for this game is no longer going out."
+        : `The winner email waits for a saved guide until ${day(times.withoutGuide)}, then goes out without one. ` +
+          `Once this is saved, it goes out on the next visit to the homepage, from 9 AM on ${day(times.withGuide)}.`);
+  return { month, title: winner.title, stored: guide.saved ?? guide.draft ?? "", status };
+}
+
 export default async function Account(props: PageProps<"/account">) {
   const user = await getUser();
   if (!user) redirect("/sign-in?next=/account");
@@ -45,11 +69,12 @@ export default async function Account(props: PageProps<"/account">) {
   const emails = typeof params.emails === "string" ? `emails-${params.emails}` : null;
   const code = [params.error, params.saved && "saved", params.linked && "linked", ra, emails].find((v) => typeof v === "string");
   const message = code ? MESSAGES[code] : null;
-  const [linked, mail, raAccount, hostMonths] = await Promise.all([
+  const [linked, mail, raAccount, hostMonths, guide] = await Promise.all([
     getIdentities(user.id),
     getEmailSettings(user.id),
     getRaAccount(user.id),
     user.isAdmin && raConfigured() ? finishMonths() : [],
+    user.isAdmin && emailConfigured() ? winnerGuide() : null,
   ]);
   const linkable = (["discord", "google"] as const).filter((p) => !linked.includes(p) && oauthConfigured(p));
 
@@ -125,8 +150,8 @@ export default async function Account(props: PageProps<"/account">) {
           {mail.subscribed ? (
             <>
               <p className="mt-2">
-                On. A reminder a week before each meetup, a note when game of the month voting opens, and the
-                winner the day after go to <strong className="break-all">{mail.email}</strong>.
+                On, going to <strong className="break-all">{mail.email}</strong>: a reminder a week before each
+                meetup, a note when game of the month voting opens, and the winner soon after, with ways to play it.
               </p>
               <form method="post" action="/api/account/emails" className="mt-4">
                 <input type="hidden" name="action" value="off" />
@@ -137,8 +162,8 @@ export default async function Account(props: PageProps<"/account">) {
             <>
               <p className="mt-2 text-muted">
                 Keep up with the club without Discord: a reminder a week before each meetup, a note when game
-                of the month voting opens, and the winner the day after. Three emails a month, each with an
-                unsubscribe link.
+                of the month voting opens, and the winner soon after, with ways to play it. Three emails a month,
+                each with an unsubscribe link.
               </p>
               {mail.email ? (
                 <form method="post" action="/api/account/emails" className="mt-4">
@@ -210,28 +235,46 @@ export default async function Account(props: PageProps<"/account">) {
         </section>
       )}
 
-      {hostMonths.length > 0 && (
+      {(hostMonths.length > 0 || guide) && (
         <section className="border-[3px] border-dashed border-ink p-4">
           <h2 className="font-pixel text-xl">Host controls</h2>
-          <p className="text-sm text-muted">
-            RetroAchievements sets that count toward the{" "}
-            <Link href="/game-of-the-month/leaderboard" className="underline">leaderboard</Link>. Use game numbers or
-            retroachievements.org/game links, separated by commas.
-          </p>
-          <div className="mt-4 flex flex-col gap-5">
-            {hostMonths.map((m) => {
-              const fixed = m.pick.achievementsUrl ? raGameIdFromUrl(m.pick.achievementsUrl) : null;
-              return (
-                <RaGamesForm
-                  key={m.key}
-                  month={m.key}
-                  label={`${monthName(m.key)} ${m.key.slice(0, 4)}: ${m.pick.title}`}
-                  stored={m.raGameIds.filter((id) => id !== fixed)}
-                  fixed={fixed}
-                />
-              );
-            })}
-          </div>
+          {guide && (
+            <div className="mb-6">
+              <p className="mb-4 text-sm text-muted">
+                Ways to play the game of the month, sent with the winner email. Write it like a Discord post:
+                headings, **bold**, bullets, and links all carry over, so the same post works in both places.
+              </p>
+              <HowToPlayForm
+                month={guide.month}
+                label={`How to play ${guide.title}`}
+                stored={guide.stored}
+                status={guide.status}
+              />
+            </div>
+          )}
+          {hostMonths.length > 0 && (
+            <>
+              <p className="text-sm text-muted">
+                RetroAchievements sets that count toward the{" "}
+                <Link href="/game-of-the-month/leaderboard" className="underline">leaderboard</Link>. Use game numbers or
+                retroachievements.org/game links, separated by commas.
+              </p>
+              <div className="mt-4 flex flex-col gap-5">
+                {hostMonths.map((m) => {
+                  const fixed = m.pick.achievementsUrl ? raGameIdFromUrl(m.pick.achievementsUrl) : null;
+                  return (
+                    <RaGamesForm
+                      key={m.key}
+                      month={m.key}
+                      label={`${monthName(m.key)} ${m.key.slice(0, 4)}: ${m.pick.title}`}
+                      stored={m.raGameIds.filter((id) => id !== fixed)}
+                      fixed={fixed}
+                    />
+                  );
+                })}
+              </div>
+            </>
+          )}
         </section>
       )}
 

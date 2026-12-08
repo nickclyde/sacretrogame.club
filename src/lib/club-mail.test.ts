@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MEETING_LIBRARY } from "@/data/meeting";
 import { renderMail, reminderMail, votingMail, winnerMail } from "./club-mail";
 import { gotmCycle, gotmResults, type Nomination } from "./gotm";
+import { parseGuide } from "./guide";
 
 const nom = (id: string, title: string, extra: Partial<Nomination> = {}): Nomination => ({
   id, userId: "u", nominator: "Ana", wikidataId: null, title, platform: "SNES", year: 1995, cover: null, infoUrl: null, pitch: null, ...extra,
@@ -63,6 +64,29 @@ describe("winnerMail", () => {
     expect(linked.links[1]).toEqual({ label: "Read about the game", url: "https://en.wikipedia.org/wiki/Chrono_Trigger" });
     expect(winnerMail("2027-01", nom("a", "x", { infoUrl: "javascript:alert(1)" }), result).links).toHaveLength(1);
   });
+
+  it("quotes the Wikipedia introduction with credit, in place of the link to it", () => {
+    const game = nom("a", "Chrono Trigger", { infoUrl: "https://en.wikipedia.org/wiki/Chrono_Trigger" });
+    const mail = winnerMail("2027-01", game, null, { intro: ["A 1995 role-playing game.", "It sold well."] });
+    expect(mail.links).toHaveLength(1);
+    expect(mail.sections).toHaveLength(1);
+    const text = renderMail(mail, "https://sacretrogame.club/unsubscribe?token=abc").text;
+    expect(text).toContain(
+      "About the game\n\nA 1995 role-playing game.\n\nIt sold well.\n\n" +
+        "From Wikipedia (https://en.wikipedia.org/wiki/Chrono_Trigger), under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+    );
+    // An introduction with nowhere to credit it to is left out.
+    expect(winnerMail("2027-01", nom("a", "x"), null, { intro: ["Text."] }).sections).toHaveLength(0);
+  });
+
+  it("adds the host's guide under its own heading, or the guide's", () => {
+    const plain = winnerMail("2027-01", nom("a", "Chrono Trigger"), null, { guide: parseGuide("**SNES**: the original.") });
+    expect(plain.paragraphs[1]).toContain("Some of the ways to play are below.");
+    expect(plain.sections).toEqual([{ heading: "How to play", blocks: parseGuide("**SNES**: the original.") }]);
+    const titled = winnerMail("2027-01", nom("a", "Chrono Trigger"), null, { guide: parseGuide("## HOW TO PLAY\n- SNES") });
+    expect(titled.sections![0].heading).toBeUndefined();
+    expect(winnerMail("2027-01", nom("a", "x"), null, { guide: [] }).paragraphs[1]).not.toContain("below");
+  });
 });
 
 describe("renderMail", () => {
@@ -86,5 +110,17 @@ describe("renderMail", () => {
     expect(out.html).not.toContain("<b>");
     expect(out.html).toContain(`href="https://example.com/?a=1&amp;b=&lt;2&gt;"`);
     expect(out.html).toContain(`href="https://sacretrogame.club/unsubscribe?token=abc"`);
+  });
+
+  it("puts sections after the links, with their small print", () => {
+    const withSection = renderMail(
+      { ...mail, sections: [{ heading: "How <to> play", blocks: parseGuide("- **SNES**"), note: [{ text: "From me." }] }] },
+      "https://sacretrogame.club/unsubscribe?token=abc",
+    );
+    expect(withSection.text).toContain("\n\nHow <to> play\n\n- SNES\n\nFrom me.\n\n--\n");
+    expect(withSection.text.indexOf("More: ")).toBeLessThan(withSection.text.indexOf("How <to> play"));
+    expect(withSection.html).toContain("How &lt;to&gt; play</p>");
+    expect(withSection.html).toContain("<li style=\"margin:0 0 4px\"><strong>SNES</strong></li></ul>");
+    expect(withSection.html.indexOf("From me.")).toBeLessThan(withSection.html.indexOf("Unsubscribe"));
   });
 });

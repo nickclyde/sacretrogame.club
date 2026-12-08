@@ -116,3 +116,10 @@ export async function emailSubscribers(announcement: string, build: () => Mail |
     console.error(`Emailing "${announcement}" failed`, e);
   }
 }
+
+/** How many members have been sent the announcements whose names start with `prefix`. */
+export async function countSent(prefix: string): Promise<number> {
+  const [row] = await sql<{ n: number }>`
+    select count(distinct user_id)::int as n from announcement_emails where starts_with(announcement, ${prefix})`;
+  return row?.n ?? 0;
+}

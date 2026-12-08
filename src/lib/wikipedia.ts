@@ -57,3 +57,48 @@ export async function wikipediaCover(href: string): Promise<Cover | null> {
   const page = (await res.json()) as { originalimage?: WikiImage; thumbnail?: WikiImage };
   return pageCover(page.originalimage, page.thumbnail);
 }
+
+/** About how much of an article's introduction is worth quoting in an email. */
+const INTRO_MAX_LENGTH = 1600;
+
+/**
+ * The opening paragraphs of an introduction that fit in `max` characters. A first paragraph
+ * longer than that is cut back to whole sentences.
+ */
+export function trimIntro(extract: string, max = INTRO_MAX_LENGTH): string[] {
+  const paragraphs = extract.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  const kept: string[] = [];
+  let length = 0;
+  for (const p of paragraphs) {
+    if (length + p.length > max) break;
+    kept.push(p);
+    length += p.length;
+  }
+  if (kept.length || !paragraphs.length) return kept;
+  const sentences = paragraphs[0].slice(0, max).match(/^.*[.!?](?=\s|$)/);
+  return sentences ? [sentences[0]] : [];
+}
+
+/**
+ * The introduction of a Wikipedia article as plain paragraphs, or none if the link isn't an
+ * article or Wikipedia can't be reached. Like wikipediaCover, it only ever calls Wikipedia.
+ */
+export async function wikipediaIntro(href: string): Promise<string[]> {
+  const article = wikipediaArticle(href);
+  if (!article) return [];
+  const query = new URLSearchParams({
+    action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1", format: "json", formatversion: "2",
+    titles: article.title,
+  });
+  try {
+    const res = await fetch(`https://${article.lang}.wikipedia.org/w/api.php?${query}`, {
+      headers: WIKIMEDIA_HEADERS,
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { query?: { pages?: { extract?: string }[] } };
+    return trimIntro(data.query?.pages?.[0]?.extract ?? "");
+  } catch {
+    return [];
+  }
+}
