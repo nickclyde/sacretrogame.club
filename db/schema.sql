@@ -103,6 +103,8 @@ alter table gotm_cycles add column if not exists ra_game_ids jsonb;
 alter table gotm_cycles add column if not exists how_to_play text;
 -- A draft of that guide handed in by a host's script, for a host to check and save. Never sent as it is.
 alter table gotm_cycles add column if not exists how_to_play_draft text;
+-- A host's sentence or two about this month's game, shown on the homepage card.
+alter table gotm_cycles add column if not exists description text;
 
 -- Who finished each month's game, on the honor system or through RetroAchievements.
 create table if not exists completions (
@@ -164,4 +166,38 @@ create table if not exists rsvps (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now(),
   primary key (month, user_id)
+);
+
+-- The Sacramento retro map: game stores, arcades, and repair shops. Members suggest places and
+-- a host approves each one before it shows. The address is a business address, kept on purpose.
+create table if not exists places (
+  id           uuid primary key default gen_random_uuid(),
+  -- Who suggested it. A place and its tips outlive the account.
+  user_id      uuid references users on delete set null,
+  name         text not null,
+  category     text not null, -- 'store', 'arcade', or 'repair'
+  address      text not null, -- As the geocoder wrote it.
+  lat          double precision not null,
+  lng          double precision not null,
+  url          text,
+  approved_at  timestamptz,   -- Null while it waits for a host.
+  -- Set once the Discord post about the new place is claimed.
+  announced_at timestamptz,
+  removed_at   timestamptz,
+  created_at   timestamptz not null default now()
+);
+create unique index if not exists places_name_address on places (lower(name), address)
+  where removed_at is null;
+
+-- One tip per member and place. Tips are shown to everyone, their authors to signed-in members only.
+create table if not exists place_tips (
+  place_id     uuid not null references places on delete cascade,
+  user_id      uuid not null references users on delete cascade,
+  body         text not null,
+  -- Set once the Discord post about the tip is claimed, and kept on clearing so it never reposts.
+  announced_at timestamptz,
+  removed_at   timestamptz,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  primary key (place_id, user_id)
 );

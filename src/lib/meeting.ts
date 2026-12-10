@@ -56,3 +56,13 @@ export function nextMeeting(rules: MeetingRule[], now = new Date()): { start: Da
   }
   throw new Error("unreachable");
 }
+
+/** "Wednesday, December 16", the way the site names a meetup's day. */
+export function meetupDate(d: Date) {
+  return d.toLocaleDateString("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric" });
+}
+
+/** "6 PM" or "8:30 PM" in club time. */
+export function meetupHour(d: Date) {
+  return d.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: d.getUTCMinutes() ? "2-digit" : undefined });
+}

@@ -5,24 +5,13 @@ import { sameOrigin } from "@/lib/auth/http";
 import { getUser } from "@/lib/auth/session";
 import { announceGotm, nominationMessage } from "@/lib/discord";
 import { addNomination, currentCycle, listNominations, type NewNomination } from "@/lib/gotm-db";
-import { webUrl } from "@/lib/links";
+import { linkField } from "@/lib/link-field";
 import { getGame } from "@/lib/wikidata";
 import { wikipediaCover } from "@/lib/wikipedia";
 
 const pitch = z.string().trim().max(PITCH_MAX).transform((s) => s || null).nullable().default(null);
 const platform = z.string().trim().min(1, "Pick a platform").max(40);
-const url = z
-  .string()
-  .trim()
-  .max(500, "That link is too long")
-  .transform((s, ctx) => {
-    if (!s) return null;
-    const href = webUrl(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`);
-    if (!href) ctx.addIssue({ code: "custom", message: "Enter a web address, like https://en.wikipedia.org/wiki/..." });
-    return href;
-  })
-  .nullable()
-  .default(null);
+const url = linkField("Enter a web address, like https://en.wikipedia.org/wiki/...");
 
 const fromSearch = z.object({ wikidataId: z.string().regex(/^Q\d+$/, "Pick a game from the search results"), platform, pitch });
 const byHand = z.object({

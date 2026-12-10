@@ -1,4 +1,4 @@
-import { NOMINATIONS_PER_PERSON } from "@/data/gotm";
+import { DESCRIPTION_MAX, NOMINATIONS_PER_PERSON } from "@/data/gotm";
 import { sql } from "./db";
 import { gotmCycle, type Cycle, type Nomination } from "./gotm";
 
@@ -27,7 +27,7 @@ export async function resetVoteTimes(key: string) {
   await sql`
     update gotm_cycles
     set vote_opens_at = null, vote_closes_at = null, opened_announced_at = null, winner_announced_at = null,
-        winner_nomination_id = null, ra_game_ids = null, how_to_play = null, how_to_play_draft = null
+        winner_nomination_id = null, ra_game_ids = null, how_to_play = null, how_to_play_draft = null, description = null
     where key = ${key}`;
 }
 
@@ -59,6 +59,20 @@ export async function saveHowToPlayDraft(key: string, text: string): Promise<boo
 /** Saves the guide for a month whose vote has been settled. An empty guide clears it. */
 export async function setHowToPlay(key: string, text: string) {
   await sql`update gotm_cycles set how_to_play = ${text.trim() || null} where key = ${key}`;
+}
+
+/** A host's short description of a month's game, for the homepage card. */
+export async function getDescription(key: string): Promise<string | null> {
+  const [row] = await sql<{ description: string | null }>`select description from gotm_cycles where key = ${key}`;
+  return row?.description ?? null;
+}
+
+/** Saves it as one paragraph. An empty one clears it. Hand-written picks have no row yet, hence the insert. */
+export async function setDescription(key: string, text: string) {
+  const clean = text.replace(/\s+/g, " ").trim().slice(0, DESCRIPTION_MAX) || null;
+  await sql`
+    insert into gotm_cycles (key, description) values (${key}, ${clean})
+    on conflict (key) do update set description = excluded.description`;
 }
 
 /**

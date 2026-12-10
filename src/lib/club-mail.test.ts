@@ -21,7 +21,7 @@ describe("reminderMail", () => {
       "We'll also pick the next game together. There are 4 nominations so far, and you can add yours until voting opens at 3 PM that day.",
     );
     expect(mail.paragraphs[3]).toBe("Let us know if you're coming, and what you're bringing.");
-    expect(mail.links[0]).toEqual({ label: "RSVP", url: "https://sacretrogame.club/#rsvp" });
+    expect(mail.links[0]).toEqual({ label: "RSVP", url: "https://sacretrogame.club/meetup#rsvp" });
   });
 
   it("says how many members are going", () => {

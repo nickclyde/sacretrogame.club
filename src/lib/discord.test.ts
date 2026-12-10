@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Ballot } from "./ballot";
-import { ballotMessage, bringingMessage, finishedMessage, nominationMessage, votingOpenMessage, winnerMessage } from "./discord";
+import {
+  ballotMessage, bringingMessage, finishedMessage, nominationMessage, placeMessage, tipMessage, votingOpenMessage, winnerMessage,
+} from "./discord";
 import { gotmCycle, gotmResults, type Nomination } from "./gotm";
 
 const ballot = (name: string, slots: string[], weeks: string[], libraries: string[]): Ballot => ({
@@ -110,6 +112,25 @@ describe("bringingMessage", () => {
   it("says who is bringing what to which meetup, escaping what members typed", () => {
     const msg = bringingMessage(new Date("2026-12-16T18:00:00-08:00"), "*Ana*", "a CRT and @everyone's [Saturn](https://example.com)", 6);
     expect(msg).toContain("🎒 **\\*Ana\\*** is coming to the December 16 meetup and bringing: a CRT and \\@everyone's \\[Saturn\\]\\(https://example.com\\)");
-    expect(msg).toContain("6 going so far: <https://sacretrogame.club/#rsvp>");
+    expect(msg).toContain("6 going so far: <https://sacretrogame.club/meetup#rsvp>");
+  });
+});
+
+describe("retro map messages", () => {
+  const place = { id: "p1", name: "Pixel *Palace*", category: "repair" as const, address: "1 J St, Sacramento, CA 95814", suggestedBy: "@Ana" };
+
+  it("announces a new place with who suggested it and a link to it", () => {
+    const msg = placeMessage(place);
+    expect(msg).toContain("📍 New on the retro map: **Pixel \\*Palace\\*** (repairs and mods), suggested by \\@Ana");
+    expect(msg).toContain("1 J St, Sacramento, CA 95814");
+    expect(msg).toContain("<https://sacretrogame.club/map?place=p1>");
+    expect(placeMessage({ ...place, suggestedBy: null })).not.toContain("suggested by");
+  });
+
+  it("quotes a tip on one line, escaping what the member typed", () => {
+    const msg = tipMessage(place, "*Bo*", "Cash only.\nAsk for [Sam](https://example.com) @everyone");
+    expect(msg).toContain("💬 **\\*Bo\\*** left a tip for **Pixel \\*Palace\\*** on the retro map");
+    expect(msg).toContain("> Cash only. Ask for \\[Sam\\]\\(https://example.com\\) \\@everyone");
+    expect(msg).toContain("<https://sacretrogame.club/map?place=p1>");
   });
 });

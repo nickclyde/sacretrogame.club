@@ -6,6 +6,7 @@ import {
   addNomination,
   claimAnnouncement,
   currentCycle,
+  getDescription,
   getGameBallot,
   getHowToPlay,
   listGameBallots,
@@ -13,6 +14,7 @@ import {
   removeNomination,
   resetVoteTimes,
   saveGameBallot,
+  setDescription,
   setHowToPlay,
   setVoteTimes,
   storedWinner,
@@ -136,5 +138,32 @@ describe("how to play guide", () => {
     await setHowToPlay("2027-01", "- SNES");
     await resetVoteTimes("2027-01");
     expect(await getHowToPlay("2027-01")).toBeNull();
+  });
+});
+
+describe("game description", () => {
+  beforeEach(() => resetDevDb());
+
+  it("is saved as one paragraph, even for a month with no vote, and cleared by an empty one", async () => {
+    expect(await getDescription("2026-10")).toBeNull();
+    await setDescription("2026-10", "  A top-down adventure\n\nacross two worlds. ");
+    expect(await getDescription("2026-10")).toBe("A top-down adventure across two worlds.");
+    await setDescription("2026-10", "Shorter.");
+    expect(await getDescription("2026-10")).toBe("Shorter.");
+    await setDescription("2026-10", " ");
+    expect(await getDescription("2026-10")).toBeNull();
+  });
+
+  it("leaves a host's vote times alone", async () => {
+    const opensAt = new Date("2027-01-20T20:00:00Z");
+    await setVoteTimes("2027-02", { opensAt });
+    await setDescription("2027-02", "A game.");
+    expect((await currentCycle(new Date("2027-01-21T00:00:00Z"))).opensAt).toEqual(opensAt);
+  });
+
+  it("goes when a host resets the vote, along with the winner it described", async () => {
+    await setDescription("2027-01", "A game.");
+    await resetVoteTimes("2027-01");
+    expect(await getDescription("2027-01")).toBeNull();
   });
 });

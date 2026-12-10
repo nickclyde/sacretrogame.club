@@ -1,6 +1,8 @@
 # sacretrogame.club
 
-Website for the Sac Retro Game Club. The homepage shows the next monthly meetup.
+Website for the Sac Retro Game Club. The homepage shows the next monthly meetup
+and the game of the month, and `/meetup` has the details: directions, a map of
+the venue, calendar links, and who's coming.
 `/meeting-vote` and `/results` hold the ranked choice vote that picked the
 schedule: day and time, week of the month, and which library branch, with a map
 of the branches and drive time estimates from an address. Voting is closed and
@@ -39,7 +41,7 @@ a host saves it.
 Every email has an unsubscribe link that works without signing in. The timing
 and the daily sending cap are in `src/data/emails.ts`.
 
-The homepage also takes RSVPs for the next meetup. Signed-in members answer
+`/meetup` also takes RSVPs for the next meetup. Signed-in members answer
 going, maybe, or can't make it, and can add a short note about what they are
 bringing (a console, games, snacks). Everyone sees the headcount and the gear
 list; the names behind them are shown to signed-in members only. The first note
@@ -47,8 +49,18 @@ a member saves while going is posted once to Discord, hosts can take a note
 down, and the meetup reminder email carries the headcount. The note's length
 limit is in `src/data/rsvp.ts`.
 
+`/map` is a map of retro spots around Sacramento: game stores, arcades, and
+places that repair or mod old hardware. Signed-in members suggest a place with
+its street address, the server finds it with the Geocoding API, and it shows on
+the map once a host approves it (a host's own additions show right away).
+Members can leave one short tip per place. Everyone can read the tips; who
+wrote them, and who suggested a place, is shown to signed-in members only. A
+newly approved place and a member's first tip on a place are each posted once
+to Discord, and hosts can take down any tip or place. The categories and
+length limits are in `src/data/places.ts`.
+
 `/calendar.ics` is a calendar feed of the meetups for calendar apps to subscribe
-to, linked from the homepage. It is generated from the schedule in
+to, linked from `/meetup` and the footer of every page. It is generated from the schedule in
 `src/data/meeting.ts`, lists every meetup from the first one through a year
 ahead, and names the game of the month where one has been picked. A meetup that
 moves is updated in place in subscribers' calendars.
@@ -64,7 +76,7 @@ pnpm test
 Without `DATABASE_URL`, the site uses an in-memory Postgres
 ([PGlite](https://pglite.dev)) with `db/schema.sql` applied, so it runs with no
 setup. Tests always use it. Without `GOOGLE_MAPS_API_KEY`, drive time lookups
-are disabled. Without `RESEND_API_KEY` in development, sign-in links and club
+and adding places to the map are disabled. Without `RESEND_API_KEY` in development, sign-in links and club
 emails are printed to the server log instead of sent.
 
 ## Configuration
@@ -84,7 +96,8 @@ emails are printed to the server log instead of sent.
 | `GUIDE_DRAFT_TOKEN` | Optional. A long random string. A script that shows it can ask which game needs a "how to play" guide and hand in a draft for a host to review |
 | `DISCORD_GOTM_WEBHOOK_URL` | Optional. Channel webhook for new nominations, voting opening, and the winner |
 | `DISCORD_MEETUP_WEBHOOK_URL` | Optional. Channel webhook that hears what members are bringing to the next meetup |
-| `ADMIN_DISCORD_IDS`, `ADMIN_EMAILS` | Comma separated. Hosts who can open or close the game vote early, remove nominations, and take down RSVP notes |
+| `DISCORD_MAP_WEBHOOK_URL` | Optional. Channel webhook that hears about new places on the retro map and members' tips |
+| `ADMIN_DISCORD_IDS`, `ADMIN_EMAILS` | Comma separated. Hosts who can open or close the game vote early, remove nominations, take down RSVP notes, describe the game of the month, and approve or remove map places and tips |
 | `RA_API_KEY` | Optional. RetroAchievements web API key (from any RA account's settings). Without it, linking RetroAchievements is hidden and only the honor system box works |
 | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY` | Optional. The Discord app behind the intro gate: its bot token (needs Manage Roles and Send Messages) and its public key, used to verify requests to `/api/discord/interactions` |
 | `DISCORD_MEMBER_ROLE_ID`, `DISCORD_INTRO_CHANNEL_ID` | The role a new member gets after introducing themselves, and the channel their intro is posted in |
@@ -93,7 +106,9 @@ Poll options live in `src/data/polls.ts` and branches in `src/data/libraries.ts`
 The meeting schedule shown on the homepage lives in `src/data/meeting.ts`, and the
 game of the month picks in `src/data/games.ts`. Vote winners show up on the
 homepage by themselves; an entry in `games.ts` for the same month takes over, to
-add art and links. Game of the month limits and timing are in `src/data/gotm.ts`.
+add art and links. A host can add a sentence or two about the game on the account
+page, which the homepage shows under the title. Game of the month limits and
+timing are in `src/data/gotm.ts`.
 
 ## Setup scripts
 
@@ -109,7 +124,8 @@ one option has more than half of the ballots still in play. Elimination ties are
 broken by fewest first-round votes, then lowest Borda score, then list order.
 
 Addresses entered for drive times are used for a single lookup and are never
-stored or logged.
+stored or logged. The address of a place on the retro map is a business
+address and is stored and shown.
 
 For the game of the month, the site stores each member's display name, the id
 Discord or Google gives their account, and their email address (for signing in

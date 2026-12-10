@@ -94,7 +94,8 @@ body {
   }
 }
 
-.maplibregl-popup-content {
+/* MapLibre's stylesheet can load after this one, so the extra class keeps these rules on top. */
+.maplibregl-popup .maplibregl-popup-content {
   border: 3px solid var(--ink);
   border-radius: 0;
   box-shadow: 4px 4px 0 var(--shadow);
@@ -122,4 +123,19 @@ body {
    switch to dark tiles; the hue rotation keeps link colors close to the original. */
 :root[data-theme="dark"] .themed-map .maplibregl-ctrl {
   filter: invert(1) hue-rotate(180deg);
+}
+
+/* A popup's arrow is white by default, which stands out against a dark popup. On maps that
+   follow the theme it takes the border's color instead. */
+.themed-map [class*="maplibregl-popup-anchor-top"] .maplibregl-popup-tip {
+  border-bottom-color: var(--ink);
+}
+.themed-map [class*="maplibregl-popup-anchor-bottom"] .maplibregl-popup-tip {
+  border-top-color: var(--ink);
+}
+.themed-map .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--ink);
+}
+.themed-map .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--ink);
 }

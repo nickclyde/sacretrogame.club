@@ -25,8 +25,13 @@ export function fullAddress(l: Library) {
   return `${l.street}, ${l.city}`;
 }
 
+/** A Google Maps directions link to a place, named the way someone would search for it. */
+export function directionsTo(destination: string) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+}
+
 export function directionsUrl(l: Library) {
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${l.name}, ${fullAddress(l)}`)}`;
+  return directionsTo(`${l.name}, ${fullAddress(l)}`);
 }
 
 export const BRANCH_FINDER_URL = "https://www.saclibrary.org/visit-us";

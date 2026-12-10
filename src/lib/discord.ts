@@ -1,15 +1,18 @@
+import { categoryOf } from "@/data/places";
 import type { Ballot, BallotInput } from "./ballot";
 import { nameKey } from "./ballot";
 import { meetupDay, type Cycle, type Nomination } from "./gotm";
 import type { IrvResult } from "./irv";
 import { webUrl } from "./links";
 import { TZ } from "./meeting";
+import type { Place } from "./places";
 import { LABELS, computeResults, headline } from "./results";
 
 const RESULTS_URL = "https://sacretrogame.club/results";
 const GOTM_URL = "https://sacretrogame.club/game-of-the-month";
 const LEADERBOARD_URL = "https://sacretrogame.club/game-of-the-month/leaderboard";
-const RSVP_URL = "https://sacretrogame.club/#rsvp";
+const RSVP_URL = "https://sacretrogame.club/meetup#rsvp";
+const MAP_URL = "https://sacretrogame.club/map";
 
 // Names, game titles, and pitches are typed by members, so keep them from formatting or pinging.
 export function plain(name: string) {
@@ -146,5 +149,31 @@ export function finishedMessage(current: boolean, name: string, title: string, f
   return [
     `🏁 **${plain(name)}** finished **${plain(title)}**, ${current ? "the" : "a past"} game of the month${how}!`,
     `${count} ${count === 1 ? "member has" : "members have"} finished it so far: <${LEADERBOARD_URL}>`,
+  ].join("\n");
+}
+
+/** Posts to the retro map channel webhook in DISCORD_MAP_WEBHOOK_URL. */
+export function announceMap(content: string) {
+  return postWebhook(process.env.DISCORD_MAP_WEBHOOK_URL, content);
+}
+
+type Spot = Pick<Place, "id" | "name" | "category" | "address" | "suggestedBy">;
+
+/** A place went onto the retro map. Names the member who suggested it, since the server is members only. */
+export function placeMessage(p: Spot) {
+  const by = p.suggestedBy ? `, suggested by ${plain(p.suggestedBy)}` : "";
+  return [
+    `📍 New on the retro map: **${plain(p.name)}** (${categoryOf(p.category).label.toLowerCase()})${by}`,
+    plain(p.address),
+    `Been there? Leave a tip: <${MAP_URL}?place=${p.id}>`,
+  ].join("\n");
+}
+
+/** A member left their first tip for a place on the retro map. */
+export function tipMessage(p: Pick<Spot, "id" | "name">, name: string, tip: string) {
+  return [
+    `💬 **${plain(name)}** left a tip for **${plain(p.name)}** on the retro map`,
+    `> ${plain(tip.replace(/\s+/g, " "))}`,
+    `<${MAP_URL}?place=${p.id}>`,
   ].join("\n");
 }

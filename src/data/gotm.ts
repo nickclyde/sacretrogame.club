@@ -14,3 +14,6 @@ export const VOTE_OPENS_BEFORE_START_MIN = 180;
 export const VOTE_CLOSES_BEFORE_END_MIN = 15;
 
 export const PITCH_MAX = 200;
+
+/** The longest description a host can give a month's game for the homepage card. */
+export const DESCRIPTION_MAX = 300;

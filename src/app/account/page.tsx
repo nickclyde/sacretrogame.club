@@ -5,11 +5,13 @@ import { oauthConfigured } from "@/lib/auth/oauth";
 import { getUser } from "@/lib/auth/session";
 import { safeNext } from "@/lib/auth/tokens";
 import { getIdentities, type Provider } from "@/lib/auth/users";
+import { GameDescriptionForm } from "@/components/GameDescriptionForm";
 import { HowToPlayForm } from "@/components/HowToPlayForm";
 import { RaGamesForm } from "@/components/RaGamesForm";
 import { finishMonths, getRaAccount, playingMonth } from "@/lib/finishers";
 import { monthName } from "@/lib/gotm";
-import { getGuideState, storedWinner } from "@/lib/gotm-db";
+import { pickForMonth } from "@/lib/game-picks";
+import { getDescription, getGuideState, storedWinner } from "@/lib/gotm-db";
 import { winnerMailTimes } from "@/lib/mail-schedule";
 import { TZ } from "@/lib/meeting";
 import { raConfigured, raGameIdFromUrl, raProfileUrl } from "@/lib/retroachievements";
@@ -59,6 +61,13 @@ async function winnerGuide() {
   return { month, title: winner.title, stored: guide.saved ?? guide.draft ?? "", status };
 }
 
+/** For hosts: the game on the homepage card and the description saved for it. */
+async function cardGame() {
+  const month = playingMonth();
+  const [pick, description] = await Promise.all([pickForMonth(month), getDescription(month)]);
+  return pick && { month, title: pick.title, stored: description ?? "" };
+}
+
 export default async function Account(props: PageProps<"/account">) {
   const user = await getUser();
   if (!user) redirect("/sign-in?next=/account");
@@ -69,12 +78,13 @@ export default async function Account(props: PageProps<"/account">) {
   const emails = typeof params.emails === "string" ? `emails-${params.emails}` : null;
   const code = [params.error, params.saved && "saved", params.linked && "linked", ra, emails].find((v) => typeof v === "string");
   const message = code ? MESSAGES[code] : null;
-  const [linked, mail, raAccount, hostMonths, guide] = await Promise.all([
+  const [linked, mail, raAccount, hostMonths, guide, card] = await Promise.all([
     getIdentities(user.id),
     getEmailSettings(user.id),
     getRaAccount(user.id),
     user.isAdmin && raConfigured() ? finishMonths() : [],
     user.isAdmin && emailConfigured() ? winnerGuide() : null,
+    user.isAdmin ? cardGame() : null,
   ]);
   const linkable = (["discord", "google"] as const).filter((p) => !linked.includes(p) && oauthConfigured(p));
 
@@ -235,9 +245,14 @@ export default async function Account(props: PageProps<"/account">) {
         </section>
       )}
 
-      {(hostMonths.length > 0 || guide) && (
+      {(hostMonths.length > 0 || guide || card) && (
         <section className="border-[3px] border-dashed border-ink p-4">
-          <h2 className="font-pixel text-xl">Host controls</h2>
+          <h2 className="mb-2 font-pixel text-xl">Host controls</h2>
+          {card && (
+            <div className="mb-6">
+              <GameDescriptionForm month={card.month} title={card.title} stored={card.stored} />
+            </div>
+          )}
           {guide && (
             <div className="mb-6">
               <p className="mb-4 text-sm text-muted">

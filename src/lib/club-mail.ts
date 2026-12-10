@@ -66,8 +66,8 @@ export function reminderMail(m: {
     subject: `Sac Retro Game Club meets ${day}`,
     paragraphs,
     links: [
-      // The RSVP box sits right under the meetup details on the homepage.
-      { label: "RSVP", url: siteUrl("/#rsvp") },
+      // The RSVP box sits right under the meetup details.
+      { label: "RSVP", url: siteUrl("/meetup#rsvp") },
       { label: "Nominate a game", url: siteUrl("/game-of-the-month") },
     ],
   };
