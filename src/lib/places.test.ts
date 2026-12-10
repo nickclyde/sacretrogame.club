@@ -4,7 +4,7 @@ import { signInWith } from "./auth/users";
 import { resetDevDb } from "./db";
 import {
   addPlace, approvePlace, claimPlacePost, claimTipPost, cleanTip, clearTip, forViewer, getPlace,
-  listPending, listPlaces, removePlace, saveTip, type NewPlace,
+  listPending, listPlaces, removePlace, saveTip, updatePlace, type NewPlace,
 } from "./places";
 
 async function user(name: string) {
@@ -92,6 +92,43 @@ describe("removePlace", () => {
     expect(await removePlace(live.id, { id: ana, isAdmin: false })).toBe(false);
     expect(await removePlace(live.id, { id: bo, isAdmin: true })).toBe(true);
     expect(await listPlaces()).toEqual([]);
+  });
+});
+
+describe("updatePlace", () => {
+  it("corrects a place and keeps its tips, its approval, and who suggested it", async () => {
+    const [ana, bo] = [await user("Ana"), await user("Bo")];
+    const place = await add(ana, spot("Pixle Palace"), true);
+    await saveTip(place.id, bo, "Bring quarters");
+    const fixed = { name: "Pixel Palace", category: "arcade", address: "908 K St, Sacramento, CA 95814", lat: 38.5, lng: -121.4, url: "https://example.com/" } as const;
+    expect(await updatePlace(place.id, fixed)).toBe("ok");
+    const [after] = await listPlaces();
+    expect(after).toMatchObject({ ...fixed, id: place.id, suggestedBy: "Ana", approved: true });
+    expect(after.tips.map((t) => t.body)).toEqual(["Bring quarters"]);
+    // An edit is not news: the Discord post is still there to claim once, and only once.
+    expect(await claimPlacePost(place.id)).toBe(true);
+    expect(await updatePlace(place.id, { ...fixed, name: "Pixel Palace Arcade" })).toBe("ok");
+    expect(await claimPlacePost(place.id)).toBe(false);
+  });
+
+  it("leaves a waiting suggestion waiting", async () => {
+    const ana = await user("Ana");
+    const waiting = await add(ana, spot("Pixel Palace"));
+    expect(await updatePlace(waiting.id, spot("Pixel Palace", { category: "repair" }))).toBe("ok");
+    expect(await listPlaces()).toEqual([]);
+    expect((await listPending())[0]).toMatchObject({ category: "repair", approved: false });
+  });
+
+  it("won't turn a place into a copy of another, or touch one that was removed", async () => {
+    const ana = await user("Ana");
+    const first = await add(ana, spot("Pixel Palace"), true);
+    const second = await add(ana, spot("Game Garage"), true);
+    expect(await updatePlace(second.id, spot("pixel palace"))).toBe("duplicate");
+    // Saving a place unchanged, or only changing the case of its own name, is fine.
+    expect(await updatePlace(first.id, spot("Pixel Palace"))).toBe("ok");
+    expect(await updatePlace(first.id, { ...spot("Pixel Palace"), name: "PIXEL PALACE" })).toBe("ok");
+    await removePlace(second.id, { id: ana, isAdmin: true });
+    expect(await updatePlace(second.id, spot("Game Garage"))).toBe("gone");
   });
 });
 

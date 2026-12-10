@@ -137,6 +137,29 @@ export async function approvePlace(id: string) {
 }
 
 /**
+ * A host corrects a place, waiting or on the map. Its tips, its approval, who suggested it, and
+ * its Discord claim stay as they were.
+ */
+export async function updatePlace(id: string, p: NewPlace): Promise<"ok" | "duplicate" | "gone"> {
+  const [dup] = await sql`
+    select 1 from places
+    where id <> ${id} and removed_at is null and lower(name) = lower(${p.name}) and address = ${p.address}`;
+  if (dup) return "duplicate";
+  try {
+    const rows = await sql`
+      update places
+      set name = ${p.name}, category = ${p.category}, address = ${p.address}, lat = ${p.lat}, lng = ${p.lng}, url = ${p.url}
+      where id = ${id} and removed_at is null
+      returning id`;
+    return rows.length > 0 ? "ok" : "gone";
+  } catch (e) {
+    // Another place took the name and address a moment earlier.
+    if ((e as { code?: string }).code === "23505") return "duplicate";
+    throw e;
+  }
+}
+
+/**
  * Takes a place off the map. Hosts can remove any place; a member can withdraw their own
  * suggestion while it is still waiting for a host.
  */

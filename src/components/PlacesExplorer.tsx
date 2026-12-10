@@ -5,7 +5,7 @@ import { directionsTo } from "@/data/libraries";
 import { CATEGORIES, type Category } from "@/data/places";
 import { siteName } from "@/lib/links";
 import type { ShownPlace } from "@/lib/places";
-import { PlaceAction, RemoveTip } from "./PlaceAdmin";
+import { PlaceAction, PlaceEdit, RemoveTip } from "./PlaceAdmin";
 import { PlacesMap } from "./PlacesMap";
 import { TipForm } from "./TipForm";
 
@@ -78,18 +78,20 @@ export function PlacesExplorer({ places, pending, viewer, openId }: Props) {
                   </span>
                 </p>
                 <p className="text-sm">{p.address}</p>
-                <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+                {/* A div, since a host's edit form opens in this row. */}
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
                   {p.url && <a className="underline" href={p.url} target="_blank" rel="noreferrer">{siteName(p.url)}</a>}
                   {viewer.isAdmin ? (
                     <>
                       <button type="button" className="underline" onClick={() => showOnMap(p.id)}>Show on map</button>
                       <PlaceAction id={p.id} name={p.name} action="approve" />
                       <PlaceAction id={p.id} name={p.name} action="remove" />
+                      <PlaceEdit place={p} />
                     </>
                   ) : (
                     <PlaceAction id={p.id} name={p.name} action="withdraw" />
                   )}
-                </p>
+                </div>
               </li>
             ))}
           </ul>
@@ -136,6 +138,7 @@ export function PlacesExplorer({ places, pending, viewer, openId }: Props) {
                         {/* Keyed by the saved tip, so the box starts from it after a save or a host's removal. */}
                         {viewer.canTip && <TipForm key={p.myTip ?? ""} placeId={p.id} tip={p.myTip} />}
                         {viewer.isAdmin && <PlaceAction id={p.id} name={p.name} action="remove" />}
+                        {viewer.isAdmin && <PlaceEdit place={p} />}
                       </div>
                     )}
                   </li>

@@ -52,7 +52,9 @@ limit is in `src/data/rsvp.ts`.
 `/map` is a map of retro spots around Sacramento: game stores, arcades, and
 places that repair or mod old hardware. Signed-in members suggest a place with
 its street address, the server finds it with the Geocoding API, and it shows on
-the map once a host approves it (a host's own additions show right away).
+the map once a host approves it (a host's own additions show right away). A
+host can also correct a place's name, kind, address, or link; a changed address
+is looked up again, which moves the pin.
 Members can leave one short tip per place. Everyone can read the tips; who
 wrote them, and who suggested a place, is shown to signed-in members only. A
 newly approved place and a member's first tip on a place are each posted once
@@ -97,7 +99,7 @@ emails are printed to the server log instead of sent.
 | `DISCORD_GOTM_WEBHOOK_URL` | Optional. Channel webhook for new nominations, voting opening, and the winner |
 | `DISCORD_MEETUP_WEBHOOK_URL` | Optional. Channel webhook that hears what members are bringing to the next meetup |
 | `DISCORD_MAP_WEBHOOK_URL` | Optional. Channel webhook that hears about new places on the retro map and members' tips |
-| `ADMIN_DISCORD_IDS`, `ADMIN_EMAILS` | Comma separated. Hosts who can open or close the game vote early, remove nominations, take down RSVP notes, describe the game of the month, and approve or remove map places and tips |
+| `ADMIN_DISCORD_IDS`, `ADMIN_EMAILS` | Comma separated. Hosts who can open or close the game vote early, remove nominations, take down RSVP notes, describe the game of the month, and approve, edit, or remove map places and tips |
 | `RA_API_KEY` | Optional. RetroAchievements web API key (from any RA account's settings). Without it, linking RetroAchievements is hidden and only the honor system box works |
 | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY` | Optional. The Discord app behind the intro gate: its bot token (needs Manage Roles and Send Messages) and its public key, used to verify requests to `/api/discord/interactions` |
 | `DISCORD_MEMBER_ROLE_ID`, `DISCORD_INTRO_CHANNEL_ID` | The role a new member gets after introducing themselves, and the channel their intro is posted in |
