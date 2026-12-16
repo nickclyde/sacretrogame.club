@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AdminControls } from "@/components/AdminControls";
 import { AutoRefresh } from "@/components/AutoRefresh";
-import { NominateForm } from "@/components/NominateForm";
+import { NominateForm, type Prefill } from "@/components/NominateForm";
 import { RemoveNomination } from "@/components/RemoveNomination";
 import { RoundsChart } from "@/components/RoundsChart";
 import { MEETING_LIBRARY } from "@/data/meeting";
@@ -12,9 +12,11 @@ import { getUser } from "@/lib/auth/session";
 import { pickForMonth } from "@/lib/game-picks";
 import { gotmResults, meetupDay, previousKey, type Cover, type Nomination } from "@/lib/gotm";
 import { syncCycle } from "@/lib/gotm-announce";
-import { currentCycle, getGameBallot, listGameBallots, listNominations } from "@/lib/gotm-db";
+import { currentCycle, getGameBallot, listGameBallots, listNominations, listPastNominations } from "@/lib/gotm-db";
 import { TZ } from "@/lib/meeting";
 import { sendDueMailLater } from "@/lib/mail-schedule";
+import { findPast, nominateAgainPath, pastLabel, summarize, type PastGame } from "@/lib/nomination-history";
+import { getGame } from "@/lib/wikidata";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -29,20 +31,31 @@ const when = (d: Date) =>
   d.toLocaleString("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 const time = (d: Date) => d.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
 
-export default async function GameOfTheMonth() {
-  const [user, cycle] = await Promise.all([getUser(), currentCycle()]);
+/** What a "Nominate again" link fills the form with. */
+async function prefillFrom(g: PastGame): Promise<Prefill> {
+  // Looked up again so the list of platforms is there to pick from.
+  const game = g.wikidataId ? await getGame(g.wikidataId).catch(() => null) : null;
+  return game ? { game } : { title: g.title, year: g.year, url: g.infoUrl, platform: g.platforms[0] };
+}
+
+export default async function GameOfTheMonth(props: PageProps<"/game-of-the-month">) {
+  const [params, user, cycle] = await Promise.all([props.searchParams, getUser(), currentCycle()]);
   await syncCycle(cycle);
   sendDueMailLater(cycle);
-  const [nominations, ballots, nowPlaying, myBallot] = await Promise.all([
+  const [nominations, ballots, nowPlaying, myBallot, history] = await Promise.all([
     listNominations(cycle.key),
     listGameBallots(cycle.key),
     pickForMonth(previousKey(cycle.key)),
     user ? getGameBallot(cycle.key, user.id) : null,
+    listPastNominations(cycle.key),
   ]);
   const { result, labels } = gotmResults(nominations, ballots.map((b) => b.ranking));
   const winner = nominations.find((n) => n.id === result.winner);
   const mine = user ? nominations.filter((n) => n.userId === user.id).length : 0;
-  const signIn = `/sign-in?next=${encodeURIComponent("/game-of-the-month")}`;
+  const again = history.find((g) => g.id === params.nominate);
+  const canNominate = cycle.phase === "nominating" && user !== null && mine < NOMINATIONS_PER_PERSON;
+  const prefill = again && canNominate ? await prefillFrom(again) : null;
+  const signIn = `/sign-in?next=${encodeURIComponent(again ? nominateAgainPath(again.id) : "/game-of-the-month")}`;
 
   return (
     <div className="flex flex-col gap-12">
@@ -166,13 +179,18 @@ export default async function GameOfTheMonth() {
       )}
 
       {cycle.phase === "nominating" && (
-        <section>
+        <section id="nominate" className="scroll-mt-4">
           {!user ? (
             <p>
               <Link href={signIn} className="pixel-btn inline-block bg-yellow text-xl">Sign in to nominate</Link>
             </p>
           ) : mine < NOMINATIONS_PER_PERSON ? (
-            <NominateForm remaining={NOMINATIONS_PER_PERSON - mine} />
+            <NominateForm
+              key={again?.id ?? "new"}
+              remaining={NOMINATIONS_PER_PERSON - mine}
+              past={history.map(summarize)}
+              prefill={prefill}
+            />
           ) : (
             <p className="text-muted">
               You&apos;ve used both of your nominations. Withdraw one below to swap it for something else.
@@ -182,9 +200,12 @@ export default async function GameOfTheMonth() {
       )}
 
       <section>
-        <h2 className="mb-3 font-pixel text-2xl">
-          {nominations.length === 0 ? "No nominations yet" : `${nominations.length} nomination${nominations.length === 1 ? "" : "s"}`}
-        </h2>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 className="font-pixel text-2xl">
+            {nominations.length === 0 ? "No nominations yet" : `${nominations.length} nomination${nominations.length === 1 ? "" : "s"}`}
+          </h2>
+          {history.length > 0 && <Link href="/game-of-the-month/nominations" className="underline">Past nominations</Link>}
+        </div>
         {nominations.length === 0 ? (
           <p className="text-muted">{cycle.phase === "nominating" ? "Be the first to suggest a game." : "Nothing was nominated this month."}</p>
         ) : (
@@ -193,6 +214,7 @@ export default async function GameOfTheMonth() {
               <NominationCard
                 key={n.id}
                 n={n}
+                past={findPast(history, n)}
                 winner={cycle.phase === "closed" && n.id === winner?.id}
                 canWithdraw={cycle.phase === "nominating" && n.userId === user?.id}
                 admin={Boolean(user?.isAdmin)}
@@ -211,7 +233,19 @@ function heroSize(cover: Cover) {
   return { width, height: Math.round((width * cover.height) / cover.width) };
 }
 
-function NominationCard({ n, winner, canWithdraw, admin }: { n: Nomination; winner: boolean; canWithdraw: boolean; admin: boolean }) {
+function NominationCard({
+  n,
+  past,
+  winner,
+  canWithdraw,
+  admin,
+}: {
+  n: Nomination;
+  past?: PastGame;
+  winner: boolean;
+  canWithdraw: boolean;
+  admin: boolean;
+}) {
   return (
     <li className={`flex gap-3 border-[3px] border-ink bg-field p-3 ${winner ? "shadow-[6px_6px_0_var(--yellow)]" : ""}`}>
       {n.cover ? (
@@ -226,7 +260,10 @@ function NominationCard({ n, winner, canWithdraw, admin }: { n: Nomination; winn
         </p>
         <p className="text-sm text-purple">{[n.platform, n.year].filter(Boolean).join(", ")}</p>
         {n.pitch && <p className="mt-1 text-sm">&ldquo;{n.pitch}&rdquo;</p>}
-        <p className="mt-1 text-sm text-muted">Nominated by {n.nominator}</p>
+        <p className="mt-1 text-sm text-muted">
+          Nominated by {n.nominator}
+          {past && <span className="block">{pastLabel(summarize(past))}</span>}
+        </p>
         {(canWithdraw || admin) && (
           <p className="mt-1 flex flex-wrap gap-x-3">
             <RemoveNomination id={n.id} title={n.title} admin={!canWithdraw} />

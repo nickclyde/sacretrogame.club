@@ -16,6 +16,12 @@ before it ends, and the page shows the instant runoff count live so the room can
 watch the winner come in. People sign in with Discord (members of the club
 server), Google, or a link sent by email.
 
+`/game-of-the-month/nominations` lists every game that was up for an earlier vote,
+how many times, and who nominated it. A game counts once per vote whichever
+version was nominated, and withdrawn nominations don't count. Games that didn't
+win have a link that fills in the nominate form, and the form and the current
+nominations point out games that have come up before.
+
 `/game-of-the-month/leaderboard` tracks who finished each month's game. Members
 tick a box on the honor system, or link a
 [RetroAchievements](https://retroachievements.org) account on their account page

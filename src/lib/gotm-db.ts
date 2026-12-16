@@ -1,6 +1,7 @@
 import { DESCRIPTION_MAX, NOMINATIONS_PER_PERSON } from "@/data/gotm";
 import { sql } from "./db";
 import { gotmCycle, type Cycle, type Nomination } from "./gotm";
+import { groupPastNominations, type PastGame } from "./nomination-history";
 
 const toDate = (v: unknown) => (v ? new Date(v as string) : null);
 
@@ -131,6 +132,18 @@ export async function listNominations(cycle: string): Promise<Nomination[]> {
     where n.cycle = ${cycle} and n.removed_at is null
     order by n.created_at, n.id`;
   return rows.map(fromRow);
+}
+
+/** Games nominated in the cycles before this one, with how often. Withdrawn and removed ones don't count. */
+export async function listPastNominations(before: string): Promise<PastGame[]> {
+  const rows = await sql<NominationRow & { cycle: string; won: boolean }>`
+    select n.*, u.display_name, c.winner_nomination_id is not null as won
+    from nominations n
+    join users u on u.id = n.user_id
+    left join gotm_cycles c on c.key = n.cycle and c.winner_nomination_id = n.id
+    where n.cycle < ${before} and n.removed_at is null
+    order by n.cycle desc, n.created_at desc, n.id`;
+  return groupPastNominations(rows.map((r) => ({ ...fromRow(r), cycle: r.cycle, won: r.won })));
 }
 
 export type NewNomination = Omit<Nomination, "id" | "userId" | "nominator">;

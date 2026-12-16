@@ -11,6 +11,7 @@ import {
   getHowToPlay,
   listGameBallots,
   listNominations,
+  listPastNominations,
   removeNomination,
   resetVoteTimes,
   saveGameBallot,
@@ -66,6 +67,33 @@ describe("nominations", () => {
     expect(await listNominations(KEY)).toHaveLength(0);
     // A withdrawn slot can be used again.
     expect(await addNomination(KEY, ana, game("Chrono Trigger"))).toHaveProperty("nomination");
+  });
+});
+
+describe("past nominations", () => {
+  it("leave out the current cycle and anything withdrawn, and mark the winner", async () => {
+    const ana = await user("Ana");
+    const bo = await user("Bo");
+    const add = async (cycle: string, by: string, title: string) => {
+      const r = await addNomination(cycle, by, game(title));
+      if (!("nomination" in r)) throw new Error(r.error);
+      return r.nomination.id;
+    };
+    await add("2026-11", ana, "Chrono Trigger");
+    const winner = await add("2026-11", bo, "EarthBound");
+    await claimAnnouncement("2026-11", "winner", winner);
+    await add("2026-12", bo, "Chrono Trigger");
+    const withdrawn = await add("2026-12", ana, "Super Metroid");
+    await removeNomination(withdrawn, { id: ana, isAdmin: true }, gotmCycle());
+    await add("2027-01", ana, "Chrono Trigger");
+
+    const past = await listPastNominations("2027-01");
+    expect(past.map((g) => [g.title, g.wonCycle])).toEqual([["Chrono Trigger", null], ["EarthBound", "2026-11"]]);
+    expect(past[0].votes).toEqual([
+      { cycle: "2026-12", nominators: ["Bo"] },
+      { cycle: "2026-11", nominators: ["Ana"] },
+    ]);
+    expect(await listPastNominations("2026-11")).toEqual([]);
   });
 });
 

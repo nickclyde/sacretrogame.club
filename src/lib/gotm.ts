@@ -54,6 +54,12 @@ export function meetupDay(key: string) {
   return shortDay(meetupIn(key).start);
 }
 
+/** "Nov 18, 2026" for "2026-12": the meetup where that month's game was voted on. */
+export function voteDay(key: string) {
+  const { start } = meetupIn(previousKey(key));
+  return `${shortDay(start)}, ${yearOf(start)}`;
+}
+
 /**
  * When a month's game is played, as "Nov 18 to Dec 16, 2026": from the meetup that picked it to
  * the one that discusses it. A game spans two calendar months, so members see these dates rather
