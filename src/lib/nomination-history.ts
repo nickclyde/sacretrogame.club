@@ -14,6 +14,8 @@ export type PastGame = {
   year: number | null;
   cover: Nomination["cover"];
   infoUrl: string | null;
+  hltbId: number | null;
+  beat: Nomination["beat"];
   /** Every version that was nominated, newest first. */
   platforms: string[];
   /** The votes it was up for, newest first, as the cycle's key and who nominated it. */
@@ -70,6 +72,8 @@ export function groupPastNominations(rows: PastNomination[]): PastGame[] {
         year: shown.year,
         cover: shown.cover,
         infoUrl: shown.infoUrl,
+        hltbId: g.rows.find((r) => r.hltbId)?.hltbId ?? null,
+        beat: g.rows.find((r) => r.beat)?.beat ?? null,
         platforms: [...new Set(newest.map((r) => r.platform))],
         // Two versions of a game in the same vote count once.
         votes: cycles.map((cycle) => ({

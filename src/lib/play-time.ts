@@ -1,0 +1,64 @@
+import type { BeatTime } from "./gotm";
+import type { RaBeatTimes } from "./retroachievements";
+
+// How long games take to beat: RetroAchievements' median times, and a link to HowLongToBeat.
+// Nothing here makes a request, so the nominate form can use it in the browser.
+
+/** A median from fewer players than this says little, so it isn't shown. */
+export const MIN_PLAYERS = 10;
+
+export function hltbUrl(id: number) {
+  return `https://howlongtobeat.com/game/${id}`;
+}
+
+/** RetroAchievements' console names that differ from the platform names members pick from. */
+const CONSOLES: Record<string, string> = {
+  "NES/Famicom": "NES",
+  "SNES/Super Famicom": "SNES",
+  "Nintendo 64": "N64",
+  "Game Boy Advance": "GBA",
+  "Nintendo DS": "DS",
+  "Genesis/Mega Drive": "Genesis",
+  "32X": "Sega 32X",
+  "PC Engine/TurboGrafx-16": "TurboGrafx-16",
+  PlayStation: "PS1",
+  "PlayStation 2": "PS2",
+  "PlayStation Portable": "PSP",
+};
+
+/**
+ * Picks the time to show from a game's RetroAchievements sets: the nominated platform's if there
+ * is one, otherwise the one most players have beaten. Casual times come first, since the club
+ * encourages guides and save states, and hardcore times fill in when too few casual players have
+ * finished. Extras like bonus sets have no times, so they drop out.
+ */
+export function pickBeatTime(sets: RaBeatTimes[], platform: string): BeatTime | null {
+  const usable = sets.flatMap((s) => {
+    const median = [s.casual, s.hardcore].find((m) => m !== null && m.players >= MIN_PLAYERS);
+    return median ? [{ ...median, console: CONSOLES[s.console] ?? s.console }] : [];
+  });
+  const same = usable.find((s) => s.console.toLowerCase() === platform.trim().toLowerCase());
+  if (same) return { seconds: same.seconds, console: null };
+  const [most] = usable.sort((a, b) => b.players - a.players);
+  return most ? { seconds: most.seconds, console: most.console } : null;
+}
+
+/** "45 minutes", "1 hour", "2.5 hours", or "24 hours": no more exact than a median deserves. */
+function duration(seconds: number) {
+  const minutes = Math.max(5, Math.round(seconds / 300) * 5);
+  if (minutes < 60) return `${minutes} minutes`;
+  const hours = seconds / 3600;
+  const rounded = hours < 10 ? Math.round(hours * 2) / 2 : Math.round(hours);
+  return `${rounded} hour${rounded === 1 ? "" : "s"}`;
+}
+
+/** "about 5 hours to beat", naming the console if it isn't the nominated one. */
+export function beatText(beat: BeatTime) {
+  return `about ${duration(beat.seconds)} to beat${beat.console ? ` on ${beat.console}` : ""}`;
+}
+
+/** The same as a line of its own, saying where the number comes from. */
+export function beatLine(beat: BeatTime) {
+  const text = beatText(beat);
+  return `${text[0].toUpperCase()}${text.slice(1)} (RetroAchievements median)`;
+}

@@ -5,7 +5,7 @@ import { gotmCycle, gotmResults, type Nomination } from "./gotm";
 import { parseGuide } from "./guide";
 
 const nom = (id: string, title: string, extra: Partial<Nomination> = {}): Nomination => ({
-  id, userId: "u", nominator: "Ana", wikidataId: null, title, platform: "SNES", year: 1995, cover: null, infoUrl: null, pitch: null, ...extra,
+  id, userId: "u", nominator: "Ana", wikidataId: null, title, platform: "SNES", year: 1995, cover: null, infoUrl: null, pitch: null, hltbId: null, beat: null, ...extra,
 });
 
 describe("reminderMail", () => {

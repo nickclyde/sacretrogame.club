@@ -91,6 +91,9 @@ export function gotmCycle(now = new Date(), overrides: Overrides = { voteOpensAt
  */
 export type Cover = { src: string; width: number; height: number };
 
+/** How long a game takes to beat, with the console if it isn't the nominated platform. */
+export type BeatTime = { seconds: number; console: string | null };
+
 export type Nomination = {
   id: string;
   userId: string;
@@ -102,6 +105,10 @@ export type Nomination = {
   cover: Cover | null;
   infoUrl: string | null;
   pitch: string | null;
+  /** The game's id on howlongtobeat.com. */
+  hltbId: number | null;
+  /** From RetroAchievements, filled in shortly after the nomination is made. */
+  beat: BeatTime | null;
 };
 
 export function nominationLabel(n: Pick<Nomination, "title" | "platform">) {

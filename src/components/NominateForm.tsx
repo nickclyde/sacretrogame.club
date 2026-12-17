@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { PITCH_MAX } from "@/data/gotm";
 import { findPast, pastLabel, type PastSummary } from "@/lib/nomination-history";
 import type { Game } from "@/lib/wikidata";
+import { PlayTime } from "./PlayTime";
 
 /** A past nomination to start from: a game from the search, or details someone entered by hand. */
 export type Prefill = { game: Game } | { title: string; year: number | null; url: string | null; platform: string };
@@ -130,6 +131,7 @@ export function NominateForm({ remaining, past, prefill = null }: Props) {
           <div className="min-w-0 flex-1">
             <p className="font-bold">{game.title}</p>
             {game.year && <p className="text-sm text-muted">{game.year}</p>}
+            <PlayTime beat={null} hltbId={game.hltbId} title={game.title} />
             {chosenNote && <p className="text-sm text-purple">{chosenNote}</p>}
             <button type="button" onClick={reset} className="mt-1 text-sm underline">Pick a different game</button>
           </div>

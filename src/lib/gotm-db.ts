@@ -1,6 +1,6 @@
 import { DESCRIPTION_MAX, NOMINATIONS_PER_PERSON } from "@/data/gotm";
 import { sql } from "./db";
-import { gotmCycle, type Cycle, type Nomination } from "./gotm";
+import { gotmCycle, type BeatTime, type Cycle, type Nomination } from "./gotm";
 import { groupPastNominations, type PastGame } from "./nomination-history";
 
 const toDate = (v: unknown) => (v ? new Date(v as string) : null);
@@ -108,6 +108,9 @@ type NominationRow = {
   cover_height: number | null;
   info_url: string | null;
   pitch: string | null;
+  hltb_id: number | null;
+  beat_seconds: number | null;
+  beat_console: string | null;
 };
 
 function fromRow(r: NominationRow): Nomination {
@@ -122,6 +125,8 @@ function fromRow(r: NominationRow): Nomination {
     cover: r.cover_url ? { src: r.cover_url, width: r.cover_width!, height: r.cover_height! } : null,
     infoUrl: r.info_url,
     pitch: r.pitch,
+    hltbId: r.hltb_id,
+    beat: r.beat_seconds ? { seconds: r.beat_seconds, console: r.beat_console } : null,
   };
 }
 
@@ -146,7 +151,7 @@ export async function listPastNominations(before: string): Promise<PastGame[]> {
   return groupPastNominations(rows.map((r) => ({ ...fromRow(r), cycle: r.cycle, won: r.won })));
 }
 
-export type NewNomination = Omit<Nomination, "id" | "userId" | "nominator">;
+export type NewNomination = Omit<Nomination, "id" | "userId" | "nominator" | "beat">;
 
 export type AddResult = { nomination: Nomination } | { error: "limit" } | { error: "duplicate"; by: string };
 
@@ -164,8 +169,8 @@ export async function addNomination(cycle: string, userId: string, n: NewNominat
   let rows: { id: string }[];
   try {
     rows = await sql<{ id: string }>`
-      insert into nominations (cycle, user_id, wikidata_id, title, platform, year, cover_url, cover_width, cover_height, info_url, pitch)
-      select ${cycle}, ${userId}, ${n.wikidataId}, ${n.title}, ${n.platform}, ${n.year}, ${n.cover?.src ?? null}, ${n.cover?.width ?? null}, ${n.cover?.height ?? null}, ${n.infoUrl}, ${n.pitch}
+      insert into nominations (cycle, user_id, wikidata_id, title, platform, year, cover_url, cover_width, cover_height, info_url, pitch, hltb_id)
+      select ${cycle}, ${userId}, ${n.wikidataId}, ${n.title}, ${n.platform}, ${n.year}, ${n.cover?.src ?? null}, ${n.cover?.width ?? null}, ${n.cover?.height ?? null}, ${n.infoUrl}, ${n.pitch}, ${n.hltbId}
       where (select count(*) from nominations
              where cycle = ${cycle} and user_id = ${userId} and removed_at is null) < ${NOMINATIONS_PER_PERSON}
       returning id`;
@@ -177,6 +182,11 @@ export async function addNomination(cycle: string, userId: string, n: NewNominat
   if (!rows[0]) return { error: "limit" };
   const nomination = (await listNominations(cycle)).find((x) => x.id === rows[0].id)!;
   return { nomination };
+}
+
+/** Records how long a nominated game takes to beat. */
+export async function setBeatTime(id: string, beat: BeatTime) {
+  await sql`update nominations set beat_seconds = ${beat.seconds}, beat_console = ${beat.console} where id = ${id}`;
 }
 
 /**

@@ -3,8 +3,10 @@ import { z } from "zod";
 import { PITCH_MAX } from "@/data/gotm";
 import { sameOrigin } from "@/lib/auth/http";
 import { getUser } from "@/lib/auth/session";
+import { lookUpBeatTime } from "@/lib/beat-lookup";
 import { announceGotm, nominationMessage } from "@/lib/discord";
-import { addNomination, currentCycle, listNominations, type NewNomination } from "@/lib/gotm-db";
+import { addNomination, currentCycle, listNominations, setBeatTime, type NewNomination } from "@/lib/gotm-db";
+import type { Nomination } from "@/lib/gotm";
 import { linkField } from "@/lib/link-field";
 import { getGame } from "@/lib/wikidata";
 import { wikipediaCover } from "@/lib/wikipedia";
@@ -56,11 +58,12 @@ export async function POST(request: Request) {
       cover: game.cover,
       infoUrl: game.url,
       pitch: data.pitch,
+      hltbId: game.hltbId,
     };
   } else {
     // A Wikipedia link doubles as the source of box art. A failed lookup just means no art.
     const cover = data.url ? await wikipediaCover(data.url).catch(() => null) : null;
-    input = { wikidataId: null, title: data.title, platform: data.platform, year: data.year, cover, infoUrl: data.url, pitch: data.pitch };
+    input = { wikidataId: null, title: data.title, platform: data.platform, year: data.year, cover, infoUrl: data.url, pitch: data.pitch, hltbId: null };
   }
 
   const result = await addNomination(cycle.key, user.id, input);
@@ -71,6 +74,23 @@ export async function POST(request: Request) {
         : `${result.by} already nominated that one.`;
     return Response.json({ error }, { status: 409 });
   }
-  after(async () => announceGotm(nominationMessage(result.nomination, (await listNominations(cycle.key)).length)));
-  return Response.json({ nomination: result.nomination });
+  const { nomination } = result;
+  after(async () => {
+    const beat = await saveBeatTime(nomination);
+    await announceGotm(nominationMessage({ ...nomination, beat }, (await listNominations(cycle.key)).length));
+  });
+  return Response.json({ nomination });
+}
+
+/** Looks up how long the game takes to beat. It's a nice extra, so a failure just means no time is shown. */
+async function saveBeatTime(n: Nomination) {
+  if (!n.wikidataId) return null;
+  try {
+    const beat = await lookUpBeatTime(n.wikidataId, n.platform);
+    if (beat) await setBeatTime(n.id, beat);
+    return beat;
+  } catch (e) {
+    console.error("Couldn't look up a time to beat", e);
+    return null;
+  }
 }

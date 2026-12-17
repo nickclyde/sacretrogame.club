@@ -6,6 +6,7 @@ import type { IrvResult } from "./irv";
 import { webUrl } from "./links";
 import { TZ } from "./meeting";
 import type { Place } from "./places";
+import { beatLine } from "./play-time";
 import { LABELS, computeResults, headline } from "./results";
 
 const RESULTS_URL = "https://sacretrogame.club/results";
@@ -102,6 +103,7 @@ function gameLine(n: Nomination) {
 export function nominationMessage(n: Nomination, total: number) {
   const lines = [`🎮 **${plain(n.nominator)}** nominated ${gameLine(n)} for the next game of the month`];
   if (n.pitch) lines.push(`> ${plain(n.pitch.replace(/\s+/g, " "))}`);
+  if (n.beat) lines.push(`⏱️ ${plain(beatLine(n.beat))}`);
   lines.push("", `${total} nomination${total === 1 ? "" : "s"} so far: <${GOTM_URL}>`);
   return lines.join("\n");
 }

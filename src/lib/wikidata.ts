@@ -10,6 +10,7 @@ export type Game = {
   platforms: string[];
   cover: Cover | null;
   url: string;
+  hltbId: number | null;
 };
 
 type Statement = { mainsnak: { datavalue?: { value: unknown } }; rank: string };
@@ -70,10 +71,19 @@ function itemIds(e: Entity, property: string): string[] {
   return values(e, property).map((v) => (v as { id: string }).id);
 }
 
+function numericIds(e: Entity, property: string): number[] {
+  const ids = values(e, property).map(Number).filter((id) => Number.isInteger(id) && id > 0);
+  return [...new Set(ids)];
+}
+
 /** RetroAchievements game ids (property P11393). A game can have a set per platform. */
 export function retroAchievementsIds(e: Entity): number[] {
-  const ids = values(e, "P11393").map(Number).filter((id) => Number.isInteger(id) && id > 0);
-  return [...new Set(ids)];
+  return numericIds(e, "P11393");
+}
+
+/** The game's id on howlongtobeat.com (property P2816). */
+export function howLongToBeatId(e: Entity): number | null {
+  return numericIds(e, "P2816")[0] ?? null;
 }
 
 /** A video game with an English Wikipedia article, which supplies the info link and box art. */
@@ -108,6 +118,7 @@ export function toGame(e: Entity, platformLabels: Map<string, string>, cover: Co
     platforms: [...new Set(platforms)].sort(),
     cover,
     url: wikipediaUrl(e.sitelinks!.enwiki.title),
+    hltbId: howLongToBeatId(e),
   };
 }
 
@@ -255,4 +266,16 @@ export async function getRetroAchievementsIds(id: string): Promise<number[]> {
   if (!QID.test(id)) return [];
   const e = (await entities([id], "claims"))[id];
   return e ? retroAchievementsIds(e) : [];
+}
+
+/** The HowLongToBeat and RetroAchievements ids for many games at once, by Wikidata id. */
+export async function getPlayTimeIds(ids: string[]): Promise<Map<string, { hltbId: number | null; raIds: number[] }>> {
+  const wanted = [...new Set(ids)].filter((id) => QID.test(id));
+  const found = new Map<string, { hltbId: number | null; raIds: number[] }>();
+  // One batch at a time, because Wikidata throttles bursts.
+  for (let i = 0; i < wanted.length; i += 50) {
+    const batch = await entities(wanted.slice(i, i + 50), "claims");
+    for (const [id, e] of Object.entries(batch)) found.set(id, { hltbId: howLongToBeatId(e), raIds: retroAchievementsIds(e) });
+  }
+  return found;
 }

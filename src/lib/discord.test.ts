@@ -40,7 +40,7 @@ describe("ballotMessage", () => {
 
 describe("game of the month messages", () => {
   const nom = (id: string, title: string, extra: Partial<Nomination> = {}): Nomination => ({
-    id, userId: "u", nominator: "Ana", wikidataId: null, title, platform: "SNES", year: 1995, cover: null, infoUrl: null, pitch: null, ...extra,
+    id, userId: "u", nominator: "Ana", wikidataId: null, title, platform: "SNES", year: 1995, cover: null, infoUrl: null, pitch: null, hltbId: null, beat: null, ...extra,
   });
 
   it("announces a nomination with its pitch, escaped", () => {
@@ -63,6 +63,12 @@ describe("game of the month messages", () => {
   it("does not link anything but http(s)", () => {
     const msg = nominationMessage(nom("a", "Chrono Trigger", { infoUrl: "javascript:alert(1)" }), 1);
     expect(msg).toContain("nominated **Chrono Trigger** (SNES, 1995)");
+  });
+
+  it("says how long the game takes to beat when that is known", () => {
+    const msg = nominationMessage(nom("a", "Chrono Trigger", { platform: "DS", beat: { seconds: 85320, console: "SNES" } }), 1);
+    expect(msg).toContain("\n⏱️ About 24 hours to beat on SNES \\(RetroAchievements median\\)\n");
+    expect(nominationMessage(nom("a", "Chrono Trigger"), 1)).not.toContain("to beat");
   });
 
   it("leaves out a missing year and pitch", () => {

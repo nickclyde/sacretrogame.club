@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AdminControls } from "@/components/AdminControls";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { NominateForm, type Prefill } from "@/components/NominateForm";
+import { PlayTime } from "@/components/PlayTime";
 import { RemoveNomination } from "@/components/RemoveNomination";
 import { RoundsChart } from "@/components/RoundsChart";
 import { MEETING_LIBRARY } from "@/data/meeting";
@@ -259,6 +260,7 @@ function NominationCard({
           {n.infoUrl ? <a href={n.infoUrl} target="_blank" rel="noreferrer nofollow ugc" className="hover:underline">{n.title}</a> : n.title}
         </p>
         <p className="text-sm text-purple">{[n.platform, n.year].filter(Boolean).join(", ")}</p>
+        <PlayTime beat={n.beat} hltbId={n.hltbId} title={n.title} />
         {n.pitch && <p className="mt-1 text-sm">&ldquo;{n.pitch}&rdquo;</p>}
         <p className="mt-1 text-sm text-muted">
           Nominated by {n.nominator}

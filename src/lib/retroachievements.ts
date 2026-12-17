@@ -159,3 +159,30 @@ export async function userAwards(ulid: string): Promise<RaAward[]> {
 export async function gameProgress(ulid: string, gameId: number, since: Date): Promise<RaProgress | null> {
   return parseProgress(await call("API_GetGameInfoAndUserProgress", { g: String(gameId), u: ulid }), since);
 }
+
+/** A median time and how many players it comes from. */
+export type RaMedian = { seconds: number; players: number };
+
+/** How long one set's game takes to beat. Casual and hardcore count separate groups of players. */
+export type RaBeatTimes = { console: string; casual: RaMedian | null; hardcore: RaMedian | null };
+
+/** Times to beat from an API_GetGameProgression response. Null medians mean nobody has beaten it. */
+export function parseBeatTimes(body: unknown): RaBeatTimes | null {
+  const b = body as Record<string, unknown> | null;
+  if (!b || typeof b.ConsoleName !== "string") return null;
+  const median = (time: unknown, players: unknown): RaMedian | null => {
+    const seconds = Math.round(Number(time));
+    const count = Number(players);
+    return seconds > 0 && count > 0 ? { seconds, players: count } : null;
+  };
+  return {
+    console: b.ConsoleName,
+    casual: median(b.MedianTimeToBeat, b.TimesUsedInBeatMedian),
+    hardcore: median(b.MedianTimeToBeatHardcore, b.TimesUsedInHardcoreBeatMedian),
+  };
+}
+
+/** How long a game takes to beat. Returns null if RA doesn't know the game. */
+export async function beatTimes(gameId: number): Promise<RaBeatTimes | null> {
+  return parseBeatTimes(await call("API_GetGameProgression", { i: String(gameId) }));
+}

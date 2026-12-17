@@ -80,6 +80,12 @@ create unique index if not exists nominations_igdb on nominations (cycle, igdb_i
   where removed_at is null and igdb_id is not null;
 create unique index if not exists nominations_title on nominations (cycle, lower(title), platform)
   where removed_at is null;
+-- The game's page on howlongtobeat.com, for a link. Only the id, which comes from Wikidata.
+alter table nominations add column if not exists hltb_id integer;
+-- RetroAchievements players' median time to beat the game, looked up after it is nominated.
+alter table nominations add column if not exists beat_seconds integer;
+-- The console that time is for, if it isn't the platform that was nominated.
+alter table nominations add column if not exists beat_console text;
 
 create table if not exists game_ballots (
   cycle      text not null,

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { PlayTime } from "@/components/PlayTime";
 import { NOMINATIONS_PER_PERSON } from "@/data/gotm";
 import { getUser } from "@/lib/auth/session";
 import { pickForMonth } from "@/lib/game-picks";
@@ -86,6 +87,7 @@ function PastCard({ game: g, upNow, againHref }: { game: PastGame; upNow: boolea
           {g.infoUrl ? <a href={g.infoUrl} target="_blank" rel="noreferrer nofollow ugc" className="hover:underline">{g.title}</a> : g.title}
         </p>
         <p className="text-sm text-purple">{[...g.platforms, g.year].filter(Boolean).join(", ")}</p>
+        <PlayTime beat={g.beat} hltbId={g.hltbId} title={g.title} />
         {g.wonCycle && <p className="mt-1 text-sm">🏆 Game of the month, {playWindow(g.wonCycle)}</p>}
         <p className="mt-1 text-sm font-bold">Nominated {timesText(g.votes.length)}</p>
         <ul className="text-sm text-muted">

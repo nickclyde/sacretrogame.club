@@ -4,7 +4,7 @@ import { findPast, groupPastNominations, nominateAgainPath, pastLabel, type Past
 let id = 0;
 const nom = (cycle: string, title: string, extra: Partial<PastNomination> = {}): PastNomination => ({
   id: `n${++id}`, userId: "u", nominator: "Ana", wikidataId: null, title, platform: "SNES", year: null, cover: null,
-  infoUrl: null, pitch: null, cycle, won: false, ...extra,
+  infoUrl: null, pitch: null, hltbId: null, beat: null, cycle, won: false, ...extra,
 });
 const counts = (rows: PastNomination[]) => groupPastNominations(rows).map((g) => [g.title, g.votes.length]);
 
@@ -46,6 +46,15 @@ describe("groupPastNominations", () => {
       nom("2026-11", "Castlevania", { wikidataId: "Q2" }),
     ]);
     expect(groups.map((g) => g.wikidataId)).toEqual([null, "Q1", "Q2"]);
+  });
+
+  it("uses an older nomination's time to beat when the newest has none", () => {
+    const beat = { seconds: 18000, console: null };
+    const [game] = groupPastNominations([
+      nom("2026-12", "Chrono Trigger", { wikidataId: "Q1", hltbId: 1705 }),
+      nom("2026-11", "Chrono Trigger", { wikidataId: "Q1", beat }),
+    ]);
+    expect(game).toMatchObject({ hltbId: 1705, beat });
   });
 
   it("remembers the vote a game won", () => {

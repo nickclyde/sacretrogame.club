@@ -5,6 +5,7 @@ import { getUser } from "@/lib/auth/session";
 import { syncCycle } from "@/lib/gotm-announce";
 import { currentCycle, getGameBallot, listNominations } from "@/lib/gotm-db";
 import { TZ } from "@/lib/meeting";
+import { beatText } from "@/lib/play-time";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Vote | Game of the month | Sac Retro Game Club" };
@@ -42,9 +43,10 @@ export default async function Vote() {
         Put the game you most want to play first, and rank as many as you like. If your top pick gets knocked
         out, your vote moves to your next one. Anything you leave unranked counts as a pass. You can change your
         ballot until voting closes at <strong>{closes}</strong>.
+        {nominations.some((n) => n.beat) && " Times to beat are the median for RetroAchievements players."}
       </p>
       <GameBallot
-        options={nominations.map((n) => ({ id: n.id, label: n.title, detail: [n.platform, n.year].filter(Boolean).join(", ") }))}
+        options={nominations.map((n) => ({ id: n.id, label: n.title, detail: [n.platform, n.year, n.beat && beatText(n.beat)].filter(Boolean).join(", ") }))}
         initial={(saved ?? []).filter((id) => ids.has(id))}
         hasSaved={saved !== null}
       />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameTitle, isGame, rank, retroAchievementsIds, toGame, type Entity } from "./wikidata";
+import { gameTitle, howLongToBeatId, isGame, rank, retroAchievementsIds, toGame, type Entity } from "./wikidata";
 
 const claim = (value: unknown, rank = "normal") => ({ mainsnak: { datavalue: { value } }, rank });
 const item = (id: string) => claim({ id });
@@ -18,6 +18,7 @@ describe("toGame", () => {
         P31: [item("Q7889")],
         P577: [date("+2008-11-20T00:00:00Z"), date("+1995-03-11T00:00:00Z"), date("+1990-01-01T00:00:00Z", "deprecated")],
         P400: [item("Q183259"), item("Q170323"), item("Q10677"), item("Q999"), item("Q183259")],
+        P2816: [claim("1705")],
       },
     });
     const cover = { src: "https://upload.wikimedia.org/wikipedia/en/a/a7/Chrono_Trigger.jpg", width: 370, height: 270 };
@@ -28,6 +29,7 @@ describe("toGame", () => {
       platforms: ["DS", "PS1", "SNES", "Wonder Console"],
       cover,
       url: "https://en.wikipedia.org/wiki/Chrono_Trigger",
+      hltbId: 1705,
     });
   });
 
@@ -97,5 +99,16 @@ describe("retroAchievementsIds", () => {
       claims: { P31: [item("Q7889")], P11393: [claim("355"), claim("355"), claim("7000"), claim("1", "deprecated")] },
     });
     expect(retroAchievementsIds(e)).toEqual([355, 7000]);
+  });
+});
+
+describe("howLongToBeatId", () => {
+  it("reads the first usable id, skipping deprecated and malformed ones", () => {
+    const e = entity("Q1", "Chrono Trigger", { claims: { P2816: [claim("99", "deprecated"), claim("x/../y"), claim("1705")] } });
+    expect(howLongToBeatId(e)).toBe(1705);
+  });
+
+  it("is null for a game without one", () => {
+    expect(howLongToBeatId(entity("Q1", "Blaster Master"))).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseAwards, parseProgress, parseRaGameIds, RA_PACING, RaError, raGameIdFromUrl, userAwards } from "./retroachievements";
+import { beatTimes, parseAwards, parseBeatTimes, parseProgress, parseRaGameIds, RA_PACING, RaError, raGameIdFromUrl, userAwards } from "./retroachievements";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -27,6 +27,30 @@ describe("parseAwards", () => {
   it("returns nothing for an unexpected body", () => {
     expect(parseAwards(null)).toEqual([]);
     expect(parseAwards([])).toEqual([]);
+  });
+});
+
+describe("parseBeatTimes", () => {
+  it("reads both medians with how many players they come from", () => {
+    const body = {
+      ID: 228, ConsoleName: "SNES/Super Famicom",
+      MedianTimeToBeat: 17878.5, TimesUsedInBeatMedian: 4493, MedianTimeToBeatHardcore: 19224, TimesUsedInHardcoreBeatMedian: 8249,
+    };
+    expect(parseBeatTimes(body)).toEqual({
+      console: "SNES/Super Famicom",
+      casual: { seconds: 17879, players: 4493 },
+      hardcore: { seconds: 19224, players: 8249 },
+    });
+  });
+
+  it("has no times for a set nobody can beat, like a bonus set", () => {
+    const body = { ConsoleName: "NES/Famicom", MedianTimeToBeat: null, TimesUsedInBeatMedian: 0, MedianTimeToBeatHardcore: null, TimesUsedInHardcoreBeatMedian: 0 };
+    expect(parseBeatTimes(body)).toEqual({ console: "NES/Famicom", casual: null, hardcore: null });
+  });
+
+  it("returns null for an unexpected body", () => {
+    expect(parseBeatTimes(null)).toBeNull();
+    expect(parseBeatTimes([])).toBeNull();
   });
 });
 
@@ -152,5 +176,14 @@ describe("calls to RetroAchievements", () => {
     await vi.runAllTimersAsync();
     expect(await failed).toBeInstanceOf(RaError);
     expect(fetch).toHaveBeenCalledTimes(1 + RA_PACING.retryMs.length);
+  });
+
+  it("find no times for a game RA doesn't know", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("RA_API_KEY", "key");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("[]", { status: 404 })));
+    const times = beatTimes(1);
+    await vi.runAllTimersAsync();
+    expect(await times).toBeNull();
   });
 });

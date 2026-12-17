@@ -15,6 +15,7 @@ import {
   removeNomination,
   resetVoteTimes,
   saveGameBallot,
+  setBeatTime,
   setDescription,
   setHowToPlay,
   setVoteTimes,
@@ -24,7 +25,7 @@ import {
 
 const KEY = "2026-11";
 const game = (title: string, extra: Partial<NewNomination> = {}): NewNomination => ({
-  wikidataId: null, title, platform: "SNES", year: null, cover: null, infoUrl: null, pitch: null, ...extra,
+  wikidataId: null, title, platform: "SNES", year: null, cover: null, infoUrl: null, pitch: null, hltbId: null, ...extra,
 });
 
 async function user(name: string) {
@@ -51,6 +52,17 @@ describe("nominations", () => {
     expect(await addNomination(KEY, bo, game("Chrono Trigger (SNES)", { wikidataId: "Q761815" }))).toEqual({ error: "duplicate", by: "Ana" });
     expect(await addNomination(KEY, bo, game("chrono trigger"))).toEqual({ error: "duplicate", by: "Ana" });
     expect(await addNomination(KEY, bo, game("Chrono Trigger", { platform: "NDS" }))).toHaveProperty("nomination");
+  });
+
+  it("keep the HowLongToBeat id and the time to beat, in the current list and the past one", async () => {
+    const ana = await user("Ana");
+    const r = await addNomination(KEY, ana, game("Chrono Trigger", { wikidataId: "Q761815", platform: "DS", hltbId: 1705 }));
+    if (!("nomination" in r)) throw new Error();
+    expect(r.nomination).toMatchObject({ hltbId: 1705, beat: null });
+    const beat = { seconds: 85000, console: "SNES" };
+    await setBeatTime(r.nomination.id, beat);
+    expect(await listNominations(KEY)).toMatchObject([{ hltbId: 1705, beat }]);
+    expect(await listPastNominations("2026-12")).toMatchObject([{ hltbId: 1705, beat }]);
   });
 
   it("can be withdrawn by their nominator only before voting, and removed by admins any time", async () => {

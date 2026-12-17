@@ -16,6 +16,13 @@ before it ends, and the page shows the instant runoff count live so the room can
 watch the winner come in. People sign in with Discord (members of the club
 server), Google, or a link sent by email.
 
+Nominations picked from the search also show how long the game takes to beat,
+which is the median for [RetroAchievements](https://retroachievements.org)
+players, and link to the game's page on [HowLongToBeat](https://howlongtobeat.com).
+Wikidata supplies the ids for both. The time is for casual play, or hardcore if
+fewer than 10 casual players have finished, and a game without enough data shows
+no time. No data is taken from HowLongToBeat itself.
+
 `/game-of-the-month/nominations` lists every game that was up for an earlier vote,
 how many times, and who nominated it. A game counts once per vote whichever
 version was nominated, and withdrawn nominations don't count. Games that didn't
@@ -106,7 +113,7 @@ emails are printed to the server log instead of sent.
 | `DISCORD_MEETUP_WEBHOOK_URL` | Optional. Channel webhook that hears what members are bringing to the next meetup |
 | `DISCORD_MAP_WEBHOOK_URL` | Optional. Channel webhook that hears about new places on the retro map and members' tips |
 | `ADMIN_DISCORD_IDS`, `ADMIN_EMAILS` | Comma separated. Hosts who can open or close the game vote early, remove nominations, take down RSVP notes, describe the game of the month, and approve, edit, or remove map places and tips |
-| `RA_API_KEY` | Optional. RetroAchievements web API key (from any RA account's settings). Without it, linking RetroAchievements is hidden and only the honor system box works |
+| `RA_API_KEY` | Optional. RetroAchievements web API key (from any RA account's settings). Without it, linking RetroAchievements is hidden, only the honor system box works, and nominations show no time to beat |
 | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY` | Optional. The Discord app behind the intro gate: its bot token (needs Manage Roles and Send Messages) and its public key, used to verify requests to `/api/discord/interactions` |
 | `DISCORD_MEMBER_ROLE_ID`, `DISCORD_INTRO_CHANNEL_ID` | The role a new member gets after introducing themselves, and the channel their intro is posted in |
 
@@ -122,6 +129,7 @@ timing are in `src/data/gotm.ts`.
 
 - `scripts/gcp-setup.sh`: creates the GCP project, enables APIs, creates the restricted key.
 - `pnpm migrate`: applies `db/schema.sql` to the database in `.env.local`.
+- `scripts/backfill-play-times.mts`: fills in play times and HowLongToBeat links for nominations made before the site looked them up. A dry run unless given `--apply`.
 - `scripts/dns.sh`: points the domain at Vercel through the Cloudflare API.
 
 ## How votes are counted

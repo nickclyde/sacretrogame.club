@@ -127,7 +127,7 @@ describe("sendDueMailLater", () => {
   async function pickWinner() {
     const ana = await subscriber();
     const r = await addNomination("2027-01", ana, {
-      wikidataId: null, title: "Chrono Trigger", platform: "SNES", year: 1995, cover: null, infoUrl: null, pitch: null,
+      wikidataId: null, title: "Chrono Trigger", platform: "SNES", year: 1995, cover: null, infoUrl: null, pitch: null, hltbId: null,
     });
     if (!("nomination" in r)) throw new Error("nomination failed");
     await saveGameBallot("2027-01", ana, [r.nomination.id]);

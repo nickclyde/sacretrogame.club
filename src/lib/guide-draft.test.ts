@@ -35,7 +35,7 @@ describe("guide drafts", () => {
     if (!("userId" in r)) throw new Error("sign-in failed");
     const n = await addNomination("2027-01", r.userId, {
       wikidataId: null, title: "Chrono Trigger", platform: "SNES", year: 1995, cover: null,
-      infoUrl: "https://en.wikipedia.org/wiki/Chrono_Trigger", pitch: null,
+      infoUrl: "https://en.wikipedia.org/wiki/Chrono_Trigger", pitch: null, hltbId: null,
     });
     if (!("nomination" in n)) throw new Error("nomination failed");
     await saveGameBallot("2027-01", r.userId, [n.nomination.id]);
