@@ -39,8 +39,9 @@ awards earned after the game was picked count). Late finishes of older picks
 count too. Linked members who are partway through the current game show up
 under it with their progress toward beating it (the set's progression and win
 condition achievements earned since the pick) and their latest achievement.
-There is also an all-time board. The RetroAchievements sets for a
-vote winner come from Wikidata, and hosts can change them on their account page.
+There is also an all-time board. The RetroAchievements sets for a vote winner are
+found by its title and through Wikidata, and hosts can change them on their
+account page.
 
 Members who would rather not follow the Discord can turn on club emails on their
 account page: a reminder a week before each meetup, a note when game of the

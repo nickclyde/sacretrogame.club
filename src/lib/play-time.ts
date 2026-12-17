@@ -56,17 +56,21 @@ function titleKey(title: string) {
     .replace(/^the /, "");
 }
 
+/** Hacks and prototypes ("~Hack~ ...") and bonus sets ("... [Subset - Bonus]"), which have their own listings. */
+export function isExtra(g: RaListedGame) {
+  return g.title.startsWith("~") || g.title.includes("[Subset");
+}
+
 /**
  * Finds a game in one console's RetroAchievements list. Only the whole title counts: a near miss
- * is usually a sequel, and another game's time is worse than none. A listing can carry several
- * names, as in "Jerry Boy | Smart Ball", and the first is the main one. Hacks and prototypes
- * ("~Hack~ ...") and bonus sets ("... [Subset - Bonus]") are separate listings and never match.
+ * is usually a sequel, and another game is worse than none. A listing can carry several names,
+ * as in "Jerry Boy | Smart Ball", and the first is the main one.
  */
 export function findByTitle(games: RaListedGame[], title: string): number | null {
   const key = titleKey(title);
   if (!key) return null;
   const listed = games
-    .filter((g) => !g.title.startsWith("~") && !g.title.includes("[Subset"))
+    .filter((g) => !isExtra(g))
     .map((g) => ({ id: g.id, names: g.title.split(" | ").map(titleKey) }));
   const match = listed.find((g) => g.names[0] === key) ?? listed.find((g) => g.names.includes(key));
   return match?.id ?? null;
