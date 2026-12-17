@@ -186,3 +186,20 @@ export function parseBeatTimes(body: unknown): RaBeatTimes | null {
 export async function beatTimes(gameId: number): Promise<RaBeatTimes | null> {
   return parseBeatTimes(await call("API_GetGameProgression", { i: String(gameId) }));
 }
+
+export type RaConsole = { id: number; name: string };
+export type RaListedGame = { id: number; title: string };
+
+/** Every console RA covers. */
+export async function raConsoles(): Promise<RaConsole[]> {
+  const body = await call("API_GetConsoleIDs", {});
+  if (!Array.isArray(body)) return [];
+  return body.map((c: { ID: number; Name: string }) => ({ id: c.ID, name: c.Name }));
+}
+
+/** The games on a console that have achievements. A few hundred KB for the big ones. */
+export async function raGameList(consoleId: number): Promise<RaListedGame[]> {
+  const body = await call("API_GetGameList", { i: String(consoleId), f: "1" });
+  if (!Array.isArray(body)) return [];
+  return body.map((g: { ID: number; Title: string }) => ({ id: g.ID, title: g.Title }));
+}

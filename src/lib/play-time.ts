@@ -1,5 +1,5 @@
 import type { BeatTime } from "./gotm";
-import type { RaBeatTimes } from "./retroachievements";
+import type { RaBeatTimes, RaListedGame } from "./retroachievements";
 
 // How long games take to beat: RetroAchievements' median times, and a link to HowLongToBeat.
 // Nothing here makes a request, so the nominate form can use it in the browser.
@@ -18,13 +18,59 @@ const CONSOLES: Record<string, string> = {
   "Nintendo 64": "N64",
   "Game Boy Advance": "GBA",
   "Nintendo DS": "DS",
+  "Nintendo 3DS": "3DS",
   "Genesis/Mega Drive": "Genesis",
   "32X": "Sega 32X",
   "PC Engine/TurboGrafx-16": "TurboGrafx-16",
   PlayStation: "PS1",
   "PlayStation 2": "PS2",
+  "PlayStation 3": "PS3",
   "PlayStation Portable": "PSP",
 };
+
+/** Other names nominations use for a platform. RetroAchievements files Neo Geo games under Arcade. */
+const ALIASES: Record<string, string> = { ngc: "gamecube", nds: "ds", "neo geo": "arcade" };
+
+function platformKey(platform: string) {
+  const key = platform.trim().toLowerCase();
+  return ALIASES[key] ?? key;
+}
+
+const platformName = (raConsole: string) => CONSOLES[raConsole] ?? raConsole;
+
+/** Whether a RetroAchievements console is the platform someone nominated. */
+export function isPlatform(raConsole: string, platform: string) {
+  return platformKey(platformName(raConsole)) === platformKey(platform);
+}
+
+/** A title without accents, punctuation, or a leading "The". */
+function titleKey(title: string) {
+  return title
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replaceAll("&", " and ")
+    .replace(/['’]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/^the /, "");
+}
+
+/**
+ * Finds a game in one console's RetroAchievements list. Only the whole title counts: a near miss
+ * is usually a sequel, and another game's time is worse than none. A listing can carry several
+ * names, as in "Jerry Boy | Smart Ball", and the first is the main one. Hacks and prototypes
+ * ("~Hack~ ...") and bonus sets ("... [Subset - Bonus]") are separate listings and never match.
+ */
+export function findByTitle(games: RaListedGame[], title: string): number | null {
+  const key = titleKey(title);
+  if (!key) return null;
+  const listed = games
+    .filter((g) => !g.title.startsWith("~") && !g.title.includes("[Subset"))
+    .map((g) => ({ id: g.id, names: g.title.split(" | ").map(titleKey) }));
+  const match = listed.find((g) => g.names[0] === key) ?? listed.find((g) => g.names.includes(key));
+  return match?.id ?? null;
+}
 
 /**
  * Picks the time to show from a game's RetroAchievements sets: the nominated platform's if there
@@ -35,12 +81,12 @@ const CONSOLES: Record<string, string> = {
 export function pickBeatTime(sets: RaBeatTimes[], platform: string): BeatTime | null {
   const usable = sets.flatMap((s) => {
     const median = [s.casual, s.hardcore].find((m) => m !== null && m.players >= MIN_PLAYERS);
-    return median ? [{ ...median, console: CONSOLES[s.console] ?? s.console }] : [];
+    return median ? [{ ...median, console: s.console }] : [];
   });
-  const same = usable.find((s) => s.console.toLowerCase() === platform.trim().toLowerCase());
+  const same = usable.find((s) => isPlatform(s.console, platform));
   if (same) return { seconds: same.seconds, console: null };
   const [most] = usable.sort((a, b) => b.players - a.players);
-  return most ? { seconds: most.seconds, console: most.console } : null;
+  return most ? { seconds: most.seconds, console: platformName(most.console) } : null;
 }
 
 /** "45 minutes", "1 hour", "2.5 hours", or "24 hours": no more exact than a median deserves. */

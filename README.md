@@ -19,9 +19,11 @@ server), Google, or a link sent by email.
 Nominations picked from the search also show how long the game takes to beat,
 which is the median for [RetroAchievements](https://retroachievements.org)
 players, and link to the game's page on [HowLongToBeat](https://howlongtobeat.com).
-Wikidata supplies the ids for both. The time is for casual play, or hardcore if
-fewer than 10 casual players have finished, and a game without enough data shows
-no time. No data is taken from HowLongToBeat itself.
+The game is found by title in RetroAchievements' list for the nominated console,
+or else through Wikidata, which also supplies the HowLongToBeat id. The time is
+for casual play, or hardcore if fewer than 10 casual players have finished, and
+a game without enough data shows no time. No data is taken from HowLongToBeat
+itself.
 
 `/game-of-the-month/nominations` lists every game that was up for an earlier vote,
 how many times, and who nominated it. A game counts once per vote whichever

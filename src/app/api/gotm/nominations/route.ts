@@ -86,7 +86,7 @@ export async function POST(request: Request) {
 async function saveBeatTime(n: Nomination) {
   if (!n.wikidataId) return null;
   try {
-    const beat = await lookUpBeatTime(n.wikidataId, n.platform);
+    const beat = await lookUpBeatTime({ wikidataId: n.wikidataId, title: n.title, platform: n.platform });
     if (beat) await setBeatTime(n.id, beat);
     return beat;
   } catch (e) {
