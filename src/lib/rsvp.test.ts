@@ -11,6 +11,12 @@ async function user(name: string) {
   return r.userId;
 }
 
+/**
+ * Lets the clock move on between two members' answers. The test database only keeps whole
+ * milliseconds, so back to back answers can tie, and ties are ordered by random member ids.
+ */
+const aMomentLater = () => new Promise((resolve) => setTimeout(resolve, 5));
+
 beforeEach(() => {
   resetDevDb();
 });
@@ -20,6 +26,7 @@ describe("saving an RSVP", () => {
     const ana = await user("Ana");
     const bo = await user("Bo");
     await saveRsvp(DEC, ana, "maybe", null);
+    await aMomentLater();
     await saveRsvp(DEC, bo, "going", "  a CRT\nand a Saturn ");
     await saveRsvp(DEC, ana, "going", "snacks");
     await saveRsvp("2027-01", ana, "no", null);
@@ -43,6 +50,7 @@ describe("saving an RSVP", () => {
     await saveRsvp(DEC, bo, "going", null);
     await clearRsvp(DEC, ana);
     expect((await listRsvps(DEC)).map((r) => r.name)).toEqual(["Bo"]);
+    await aMomentLater();
     await saveRsvp(DEC, ana, "maybe", null);
     expect(await listRsvps(DEC)).toMatchObject([{ name: "Bo" }, { name: "Ana", answer: "maybe", bringing: null }]);
   });
